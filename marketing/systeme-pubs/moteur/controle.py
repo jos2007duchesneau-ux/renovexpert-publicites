@@ -50,9 +50,12 @@ def main(d):
     attendu = " ".join(f["lignes"][k] for k in ["hook", "probleme", "virage", "b1", "b2", "b3", "cta"])
     sim = difflib.SequenceMatcher(None, norm(attendu), norm(hyp)).ratio()
     ok("mix final compréhensible (≥ 0,85)", sim >= SEUIL_MIX, f"{sim:.2f} · « {hyp.strip()[:300]} »")
-    ok("lien de suivi propre à la publicité", f["lien"] == f"https://renovexpertapp.ca/?utm_source=facebook&utm_medium=social&utm_campaign={f['id']}" and f["lien"] in f["description"], f["lien"])
+    dest = f.get("destination", "accueil")
+    pages_ok = {x for v in BANQUE.get("destinations", {}).values() if isinstance(v, list) for x in v} | {"accueil"}
+    page = "" if dest == "accueil" else f"p={dest}&"
+    ok("lien de suivi propre à la publicité, vers une page existante", dest in pages_ok and f["lien"] == f"https://renovexpertapp.ca/?{page}utm_source=facebook&utm_medium=social&utm_campaign={f['id']}" and f["lien"] in f["description"], f["lien"])
     acc = next((x for x in BANQUE["accroches"] if x["id"] == f["accroche"]), None)
-    textes_ok = acc and all(f["lignes"][k] == acc[k] for k in ("hook", "probleme", "virage")) and all(f["lignes"][k] == BANQUE["benefices"][b]["voix"] for k, b in zip(("b1", "b2", "b3"), f["benefices"])) and f["lignes"]["cta"] == BANQUE["cta"]["voix"]
+    textes_ok = acc and all(f["lignes"][k] == acc[k] for k in ("hook", "probleme", "virage")) and all(f["lignes"][k] == BANQUE["benefices"][b]["voix"] for k, b in zip(("b1", "b2", "b3"), f["benefices"])) and f["lignes"]["cta"] in [c["voix"] for c in (BANQUE["cta"] if isinstance(BANQUE["cta"], list) else [BANQUE["cta"]])]
     ok("textes tous issus de la banque approuvée", textes_ok)
     qc["controles"] = c
     qc["fidelite_mix"] = round(sim, 2)

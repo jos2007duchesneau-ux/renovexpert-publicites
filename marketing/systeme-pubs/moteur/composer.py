@@ -39,7 +39,7 @@ def attribut(pub, cle, defaut=""):
 
 def elements(pub):
     return ([("accroche", pub["accroche"]), ("famille", attribut(pub, "famille", "renovation")), ("public", attribut(pub, "public", "entrepreneurs")),
-             ("cta", pub.get("cta") or "essai14")] + [("benefice", b) for b in pub["benefices"]])
+             ("cta", pub.get("cta") or "essai14"), ("destination", pub.get("destination") or "accueil")] + [("benefice", b) for b in pub["benefices"]])
 
 
 def scores(registre):
@@ -140,15 +140,18 @@ def composer(jour, n=2, registre=()):
         if lettre is None:
             break
         cta = tirer(CTAS, [max(sc.get(("cta", c["id"]), moy), 0.05) if moy > 0 else 1.0 for c in CTAS], rnd)
-        fiches.append(fiche(jour, lettre, a, [b1, b2, b3], rnd, cta))
+        dests = a.get("destinations") or BANQUE.get("destinations", {}).get(a.get("famille", "renovation")) or ["accueil"]
+        dest = tirer(dests, [max(sc.get(("destination", x), moy), 0.05) if moy > 0 else 1.0 for x in dests], rnd)
+        fiches.append(fiche(jour, lettre, a, [b1, b2, b3], rnd, cta, dest))
     return fiches
 
 
-def fiche(jour, lettre, a, bens, rnd, cta=None):
+def fiche(jour, lettre, a, bens, rnd, cta=None, dest="accueil"):
     cta = cta or CTAS[0]
     B = BANQUE["benefices"]
     pid = f"pub-{jour[2:4]}{jour[5:7]}{jour[8:10]}{lettre}"
-    lien = f"{SITE}?utm_source=facebook&utm_medium=social&utm_campaign={pid}"
+    page = "" if dest == "accueil" else f"p={dest}&"
+    lien = f"{SITE}?{page}utm_source=facebook&utm_medium=social&utm_campaign={pid}"
     lignes = {"hook": a["hook"], "probleme": a["probleme"], "virage": a["virage"], "b1": B[bens[0]]["voix"], "b2": B[bens[1]]["voix"], "b3": B[bens[2]]["voix"], "cta": cta["voix"]}
     sous = dict(lignes)
     sous["hook"] = a.get("hook_sous_titre", a["hook"])
@@ -183,7 +186,7 @@ def fiche(jour, lettre, a, bens, rnd, cta=None):
     ])
     return {
         "id": pid, "date": jour, "accroche": a["id"], "angle": a["angle"], "benefices": bens,
-        "famille": a.get("famille", "renovation"), "public": a.get("public", "entrepreneurs"), "cta": cta["id"],
+        "famille": a.get("famille", "renovation"), "public": a.get("public", "entrepreneurs"), "cta": cta["id"], "destination": dest,
         "lignes": lignes, "sous_titres": sous,
         "etiquette": a["etiquette"], "etiquette_petit": a["etiquette_petit"], "etiquette_horloge": bool(a.get("etiquette_horloge")),
         "titre": a["titre"], "probleme_titre": a["probleme_titre"], "cartes": a["cartes"], "virage_titre": a["virage_titre"],
@@ -200,4 +203,4 @@ if __name__ == "__main__":
     for f in composer(jour, n, reg):
         os.makedirs(os.path.join(out, f["id"]), exist_ok=True)
         json.dump(f, open(os.path.join(out, f["id"], "fiche.json"), "w"), ensure_ascii=False, indent=1)
-        print(f["id"], f["famille"], f["public"], f["accroche"], f["benefices"], f["cta"], f["lien"])
+        print(f["id"], f["famille"], f["public"], f["accroche"], f["benefices"], f["cta"], f["destination"], f["lien"])

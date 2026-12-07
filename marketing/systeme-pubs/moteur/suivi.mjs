@@ -10,7 +10,7 @@ const URL_RAPPORT = process.env.RAPPORT_URL || "";
 const [cmd, fichier] = process.argv.slice(2);
 const reg = JSON.parse(readFileSync(fichier, "utf8"));
 // Même formule que composer.py : un client payant vaut plus que tout le reste.
-const valeur = (m = {}) => 100 * (m.clients || 0) + 20 * (m.essais || 0) + 8 * (m.demandes || 0) + (m.arrivees || 0);
+const valeur = (m = {}) => 100 * (m.clients || 0) + 20 * (m.essais || 0) + 8 * (m.demandes || 0) + Math.min(m.arrivees || 0, m.vues || 0); // arrivées sans vue = robots
 
 if (cmd === "site") {
   const tok = process.env.RAPPORT_TOKEN || "";
@@ -35,11 +35,11 @@ if (cmd === "site") {
   console.log(process.env.PUBS_PUBLIC === "1" ? "Résultats du site lus (détail privé)." : `Résultats du site : ${parPub.size} publicité(s) avec des visites.`);
 } else if (cmd === "rapport") {
   const pubs = reg.filter((p) => p.statut === "publiee").sort((a, b) => valeur(b.mesures) - valeur(a.mesures));
-  const L = ["# Résultats des publicités RenovExpert", "", `Mis à jour le ${new Date().toISOString().slice(0, 10)}. Valeur = 100 × clients + 20 × essais + 8 × demandes + arrivées.`, "",
-    "| Publicité | Accroche | Arguments | Vues | Arrivées | Demandes | Essais | Clients | Valeur |", "|---|---|---|---|---|---|---|---|---|"];
-  for (const p of pubs) { const m = p.mesures || {}; L.push(`| [${p.id}](${p.lien_facebook || "#"}) | ${p.accroche} | ${p.benefices.join(", ")} | ${m.vues || 0} | ${m.arrivees || 0} | ${m.demandes || 0} | ${m.essais || 0} | ${m.clients || 0} | ${valeur(m)} |`); }
+  const L = ["# Résultats des publicités RenovExpert", "", `Mis à jour le ${new Date().toISOString().slice(0, 10)}. Valeur = 100 × clients payants + 20 × essais + 8 × demandes + arrivées (au plus une par vue : les robots de Meta sont écartés).`, "",
+    "| Publicité | Famille · public · page | Accroche | Arguments | Vues | Arrivées | Demandes | Essais | Clients | Valeur |", "|---|---|---|---|---|---|---|---|---|---|"];
+  for (const p of pubs) { const m = p.mesures || {}; L.push(`| [${p.id}](${p.lien_facebook || "#"}) | ${p.famille || "?"} · ${p.public || "?"} · ${p.destination || "accueil"} | ${p.accroche} | ${p.benefices.join(", ")} | ${m.vues || 0} | ${m.arrivees || 0} | ${m.demandes || 0} | ${m.essais || 0} | ${m.clients || 0} | ${valeur(m)} |`); }
   const el = new Map();
-  for (const p of pubs) for (const k of [`accroche:${p.accroche}`, ...p.benefices.map((b) => `argument:${b}`)]) { const e = el.get(k) || { n: 0, v: 0, vues: 0 }; e.n++; e.v += valeur(p.mesures); e.vues += p.mesures?.vues || 0; el.set(k, e); }
+  for (const p of pubs) for (const k of [`accroche:${p.accroche}`, ...p.benefices.map((b) => `argument:${b}`), ...["famille", "public", "cta", "destination"].filter((x) => p[x]).map((x) => `${x}:${p[x]}`)]) { const e = el.get(k) || { n: 0, v: 0, vues: 0 }; e.n++; e.v += valeur(p.mesures); e.vues += p.mesures?.vues || 0; el.set(k, e); }
   L.push("", "## Ce qui fonctionne (utilisé davantage dans les prochaines publicités)", "", "| Élément | Publicités | Vues | Valeur | Valeur par 1 000 vues |", "|---|---|---|---|---|");
   for (const [k, e] of [...el].sort((a, b) => b[1].v / Math.max(b[1].vues, 1) - a[1].v / Math.max(a[1].vues, 1))) L.push(`| ${k} | ${e.n} | ${e.vues} | ${e.v} | ${Math.round((e.v / Math.max(e.vues, 1)) * 1000 * 10) / 10} |`);
   const ref = reg.filter((p) => p.statut === "refusee").length, att = reg.filter((p) => p.statut === "proposee").length;

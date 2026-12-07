@@ -967,5 +967,20 @@
    "site_ok": false,
    "essai": true
   }
+ },
+ "destinations": {
+  "_note": "Pages EXISTANTES du site (paramètre p), testées en A/B et choisies selon les résultats réels ; chaque page est suivie à part (lp). Aucune modification du site.",
+  "clientele_site": [
+   "logiciel-crm-entrepreneur",
+   "accueil"
+  ],
+  "gestion": [
+   "logiciel-facturation-entrepreneur",
+   "accueil"
+  ],
+  "renovation": [
+   "accueil",
+   "logiciel-gestion-chantier"
+  ]
  }
 }

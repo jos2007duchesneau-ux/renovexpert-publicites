@@ -15,7 +15,7 @@ if cmd == "ajouter":
     f = json.load(open(f"{d}/fiche.json")); qc = json.load(open(f"{d}/qc.json"))
     auto = os.environ.get("VALIDATION_AUTO", "") == "oui" and qc.get("validation_auto_ok") is True
     reg = [p for p in reg if p["id"] != f["id"]]
-    reg.append({"id": f["id"], "date": f["date"], "accroche": f["accroche"], "angle": f["angle"], "benefices": f["benefices"], "famille": f.get("famille", ""), "public": f.get("public", ""), "cta": f.get("cta", ""), "lien": f["lien"], "version": tag,
+    reg.append({"id": f["id"], "date": f["date"], "accroche": f["accroche"], "angle": f["angle"], "benefices": f["benefices"], "famille": f.get("famille", ""), "public": f.get("public", ""), "cta": f.get("cta", ""), "destination": f.get("destination", "accueil"), "lien": f["lien"], "version": tag,
                 "statut": "approuvee_auto" if auto else "proposee", "qualite_voix_ok": qc["qualite_voix_ok"], "validation_auto_ok": qc.get("validation_auto_ok", False),
                 "minutes": qc.get("minutes"), "cree_le": now, "mesures": {}})
     print("approuvee_auto" if auto else "proposee")

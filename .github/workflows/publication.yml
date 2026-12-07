@@ -150,9 +150,13 @@ jobs:
           fi
           # 4. Production du jour manquante à 9 h (exécution planifiée sautée par GitHub) : relance, 3 fois par jour au plus.
           if [ "$h" -ge 9 ] && ! gh api "repos/$PRIVE/releases/tags/pubs-$jour" --jq .id > /dev/null 2>&1; then
-            runs=$(GH_TOKEN="$JETON_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/runs?created=>=$(date -u +%F)&per_page=20" || echo '{"workflow_runs":[]}')
-            n=$(printf '%s' "$runs" | jq '.workflow_runs | length'); encours=$(printf '%s' "$runs" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
-            if [ "$encours" -eq 0 ] && [ "$n" -lt 4 ]; then
+            # Compte sur la journée du Québec (minuit Toronto) et seulement les relances automatiques déjà faites.
+            minuit=$(date -u -d "TZ=\"America/Toronto\" $jour 00:00" +%FT%TZ)
+            runs=$(GH_TOKEN="$JETON_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/runs?created=>=$(date -u -d '1 day ago' +%F)&per_page=50" || echo '{"workflow_runs":[]}')
+            encours=$(printf '%s' "$runs" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            n=$(printf '%s' "$runs" | jq --arg m "$minuit" '[.workflow_runs[] | select(.created_at >= $m and (.display_title | test("relance-auto")))] | length')
+            echo "Production du jour absente : $n relance(s) automatique(s) déjà faite(s), $encours en cours."
+            if [ "$encours" -eq 0 ] && [ "$n" -lt 3 ]; then
               GH_TOKEN="$JETON_FLUX" gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f 'inputs[nombre]=auto' -f 'inputs[source]=relance-auto' > /dev/null && echo "Production du jour relancée." || echo "Relance de la production impossible."
             fi
           fi

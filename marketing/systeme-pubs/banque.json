@@ -439,8 +439,8 @@
      "c1"
     ]
    ],
-   "virage": "Avec RenovExpert, chaque client a sa fiche.",
-   "virage_titre": "Chaque client, sa fiche.",
+   "virage": "Avec RenovExpert, chaque client a son dossier.",
+   "virage_titre": "Chaque client, son dossier.",
    "clips": {
     "s1": "4915",
     "s2": [
@@ -554,11 +554,11 @@
    "famille": "gestion",
    "public": "paysagistes",
    "angle": "paperasse",
-   "hook": "Paysagiste ? Ta paperasse t'attend le soir ?",
+   "hook": "Tes terrains finis, ta paperasse t'attend le soir ?",
    "etiquette": "🌿 APRÈS LA JOURNÉE",
    "etiquette_petit": "soumissions · factures",
    "titre": "Ta paperasse<br><span class=\"a\">t'attend le soir ?</span>",
-   "probleme": "Soumissions, factures, rappels : tout s'empile après ta journée dehors.",
+   "probleme": "Les soumissions, les factures, les rappels : tout s'empile le soir.",
    "probleme_titre": "La paperasse<br>s'empile.",
    "cartes": [
     [
@@ -593,7 +593,8 @@
     "qui_doit",
     "agenda",
     "telephone"
-   ]
+   ],
+   "hook_sous_titre": "Paysagiste ? Ta paperasse t'attend le soir ?"
   },
   {
    "id": "nettoyage",
@@ -785,8 +786,8 @@
   },
   "fiche_suivi": {
    "fonction": "prospects_clients",
-   "voix": "Chaque client a sa fiche, jusqu'au paiement.",
-   "titre": "Chaque client a sa fiche.<br><span class=b>De la demande au paiement.</span>",
+   "voix": "Chaque client a son dossier, de la demande à la facture.",
+   "titre": "Chaque client a son dossier.<br><span class=b>De la demande à la facture.</span>",
    "image": "e-prospect.png"
   },
   "prochaine_etape": {

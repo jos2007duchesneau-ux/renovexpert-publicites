@@ -38,14 +38,22 @@ def voix(d, f):
     banque = os.path.join(ICI, "..", "cache-voix", "validees")
     os.makedirs(banque, exist_ok=True)
     os.makedirs(f"{d}/prises", exist_ok=True)
-    cle_texte = lambda k, t: hashlib.sha1(f"{k}|{t}".encode()).hexdigest()[:16]
+    cle_texte = lambda k, t: hashlib.sha1(t.encode()).hexdigest()[:16]
+    ancienne = lambda k, t: hashlib.sha1(f"{k}|{t}".encode()).hexdigest()[:16]
     a_faire = []
     for k, t in lignes:
         c = os.path.join(banque, cle_texte(k, t) + ".wav")
+        if not os.path.exists(c):
+            c = next((os.path.join(banque, ancienne(x, t) + ".wav") for x in T if os.path.exists(os.path.join(banque, ancienne(x, t) + ".wav"))), c)
         if os.path.exists(c):
             shutil.copy(c, f"{d}/prises/{k}_p0.wav")   # prise déjà validée : réévaluée avec les autres
         else:
             a_faire.append([k, t])
+    def garder(choix):
+        for k, t in lignes:
+            v = choix.get(k)
+            if v and v["fidelite"] >= SEUIL and v["duree"] <= PLAGES[k] * 1.05:
+                shutil.copy(v["fichier"], os.path.join(banque, cle_texte(k, t) + ".wav"))
     print(f"Prises validées réutilisées : {len(lignes) - len(a_faire)} / {len(lignes)}", flush=True)
     for tour in range(TOURS):
         if a_faire:
@@ -56,15 +64,12 @@ def voix(d, f):
             run(PY, f"{VOIX}/generer.py", f"{d}/a_faire.json", f"{d}/prises", env=dict(env, PRISES=",".join(map(str, graines))))
         run(PY, f"{VOIX}/choisir.py", f"{d}/lignes.json", f"{d}/prises", f"{d}/plages.json", env=env)
         choix = json.load(open(f"{d}/prises/choix.json"))
+        garder(choix)  # à chaque tour : une production interrompue garde ses prises validées
         faibles = [k for k, v in choix.items() if v["fidelite"] < SEUIL]
         if not faibles:
             break
         print(f"Tour {tour + 1} : répliques à reprendre {faibles}", flush=True)
         a_faire = [l for l in lignes if l[0] in faibles]
-    for k, t in lignes:
-        v = choix[k]
-        if v["fidelite"] >= SEUIL and v["duree"] <= PLAGES[k] * 1.05:
-            shutil.copy(v["fichier"], os.path.join(banque, cle_texte(k, t) + ".wav"))
     return choix
 
 

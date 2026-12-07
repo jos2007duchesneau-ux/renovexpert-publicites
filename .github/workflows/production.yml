@@ -54,7 +54,7 @@ jobs:
     needs: controle
     if: needs.controle.outputs.actif == 'oui'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     env:
       META_TOKEN: ${{ secrets.META_TOKEN }}
       RAPPORT_TOKEN: ${{ secrets.RAPPORT_TOKEN }}
@@ -84,7 +84,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Caches (voix, modèles, clips)
-        uses: actions/cache@v4
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cache/huggingface
@@ -127,10 +128,22 @@ jobs:
           NOMBRE: ${{ (inputs.nombre == 'auto' || !inputs.nombre) && '2' || inputs.nombre }}
         run: python marketing/systeme-pubs/moteur/composer.py "$JOUR" sortie "$NOMBRE" donnees/registre.json
       - name: 3. Production et contrôles automatiques
-        timeout-minutes: 90
+        timeout-minutes: 280
         run: |
-          for d in sortie/*/; do PYTHON_VOIX=~/venv-voix/bin/python ~/venv-voix/bin/python marketing/systeme-pubs/moteur/produire.py "$d"; done
+          # Chaque publicité a sa propre limite : un échec ou une lenteur n'empêche pas la suivante.
+          for d in sortie/*/; do timeout 130m env PYTHON_VOIX=~/venv-voix/bin/python ~/venv-voix/bin/python marketing/systeme-pubs/moteur/produire.py "$d" || echo "$(basename "$d") : production interrompue (reprise des prises validées au prochain essai)."; done
+      - name: Sauvegarde du cache (prises validées gardées même après un échec)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/venv-voix
+            clips
+            marketing/systeme-pubs/cache-voix
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: 4. Vidéos et tickets (dépôt privé)
+        if: always()
         run: |
           TAG="pubs-$JOUR"
           gh release view "$TAG" -R "$PRIVE" >/dev/null 2>&1 || gh release create "$TAG" -R "$PRIVE" --prerelease --title "Publicités du $JOUR" --notes "Publicités produites automatiquement." >/dev/null

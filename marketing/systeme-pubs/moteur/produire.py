@@ -3,7 +3,7 @@
 # animation (gabarit.html rendu image par image), fond en vraies vidéos Mixkit, montage final.
 #   python3 produire.py dossier_pub   (contient fiche.json) → pub.mp4, description.txt, qc.json
 # Variables : PYTHON_VOIX (python du venv Parler-TTS), CLIPS (dossier des clips Mixkit), NB_PRISES (3).
-import json, os, re, shutil, subprocess, sys, time
+import hashlib, json, os, re, shutil, subprocess, sys, time
 import numpy as np, soundfile as sf
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +16,9 @@ NB = int(os.environ.get("NB_PRISES", "3"))
 SR = 44100
 T = {"hook": 0.15, "probleme": 2.7, "virage": 7.2, "b1": 10.45, "b2": 13.5, "b3": 16.75, "cta": 19.1}
 PLAGES = {"hook": 2.45, "probleme": 4.3, "virage": 2.75, "b1": 3.0, "b2": 3.3, "b3": 2.1, "cta": 4.9}
+# Graphies du nom essayées tour après tour quand une réplique est mal comprise (« Rinof Expert »…).
+VARIANTES = {"RenovExpert": ["RenovExpert", "Rénove Expert", "Rénov, Expert"]}
+TOURS = int(os.environ.get("PUBS_TOURS", "6"))  # tours de reprise des répliques mal prononcées
 SEUIL = 0.85  # fidélité minimale ; « Rénauf Expert » (0,82) est refusé et refait
 
 
@@ -25,36 +28,44 @@ def run(*a, **k):
 
 
 def voix(d, f):
-    """Prises de chaque réplique puis choix automatique ; réessaie les répliques mal prononcées."""
+    """Prises de chaque réplique puis choix automatique ; réessaie les répliques mal prononcées (jusqu'à TOURS tours).
+    Banque de prises validées : une réplique déjà bien prononcée (≥ SEUIL, dans sa plage de temps) est gardée en
+    cache et réutilisée par les publicités suivantes (même texte) : qualité constante et production plus rapide."""
     lignes = [[k, f["lignes"][k]] for k in T]
     json.dump(lignes, open(f"{d}/lignes.json", "w"), ensure_ascii=False)
     json.dump(PLAGES, open(f"{d}/plages.json", "w"))
     env = dict(os.environ, HF_HUB_DISABLE_XET="1")
-    # La réplique finale (CTA) est la même pour toutes les publicités : prises gardées en cache.
-    cache = os.path.join(ICI, "..", "cache-voix", "cta")
-    a_faire = [l for l in lignes if l[0] != "cta" or not os.path.exists(f"{cache}/cta_p1.wav")]
+    banque = os.path.join(ICI, "..", "cache-voix", "validees")
+    os.makedirs(banque, exist_ok=True)
     os.makedirs(f"{d}/prises", exist_ok=True)
-    if os.path.exists(f"{cache}/cta_p1.wav"):
-        for w in os.listdir(cache):
-            shutil.copy(f"{cache}/{w}", f"{d}/prises/{w}")
-    graines = list(range(1, NB + 1))
-    for tour in range(3):
+    cle_texte = lambda k, t: hashlib.sha1(f"{k}|{t}".encode()).hexdigest()[:16]
+    a_faire = []
+    for k, t in lignes:
+        c = os.path.join(banque, cle_texte(k, t) + ".wav")
+        if os.path.exists(c):
+            shutil.copy(c, f"{d}/prises/{k}_p0.wav")   # prise déjà validée : réévaluée avec les autres
+        else:
+            a_faire.append([k, t])
+    print(f"Prises validées réutilisées : {len(lignes) - len(a_faire)} / {len(lignes)}", flush=True)
+    for tour in range(TOURS):
         if a_faire:
-            json.dump(a_faire, open(f"{d}/a_faire.json", "w"), ensure_ascii=False)
+            graines = [g + tour * NB for g in range(1, NB + 1)]
+            v = tour // 2
+            dits = [[k, t.replace(m, sons[v % len(sons)]) if v else t] for k, t in a_faire for m, sons in [next(iter(VARIANTES.items()))]]
+            json.dump(dits, open(f"{d}/a_faire.json", "w"), ensure_ascii=False)
             run(PY, f"{VOIX}/generer.py", f"{d}/a_faire.json", f"{d}/prises", env=dict(env, PRISES=",".join(map(str, graines))))
         run(PY, f"{VOIX}/choisir.py", f"{d}/lignes.json", f"{d}/prises", f"{d}/plages.json", env=env)
         choix = json.load(open(f"{d}/prises/choix.json"))
         faibles = [k for k, v in choix.items() if v["fidelite"] < SEUIL]
         if not faibles:
             break
-        graines = [g + NB for g in graines] if tour == 0 else [g + 2 * NB for g in range(1, NB + 1)]
+        print(f"Tour {tour + 1} : répliques à reprendre {faibles}", flush=True)
         a_faire = [l for l in lignes if l[0] in faibles]
-    if not os.path.exists(f"{cache}/cta_p1.wav"):
-        os.makedirs(cache, exist_ok=True)
-        for w in os.listdir(f"{d}/prises"):
-            if w.startswith("cta_"):
-                shutil.copy(f"{d}/prises/{w}", f"{cache}/{w}")
-    return json.load(open(f"{d}/prises/choix.json"))
+    for k, t in lignes:
+        v = choix[k]
+        if v["fidelite"] >= SEUIL and v["duree"] <= PLAGES[k] * 1.05:
+            shutil.copy(v["fichier"], os.path.join(banque, cle_texte(k, t) + ".wav"))
+    return choix
 
 
 def mixage(d, choix):

@@ -78,8 +78,11 @@ jobs:
             ~/venv-voix
             clips
             marketing/systeme-pubs/cache-voix
-          key: pubs-v3-${{ hashFiles('marketing/voix/officielle/voix.json', 'marketing/systeme-pubs/banque.json') }}
-          restore-keys: pubs-v3-
+          # Une sauvegarde par exécution (une clé de cache ne se réécrit pas) : les nouvelles prises validées sont gardées.
+          key: pubs-v3-${{ hashFiles('marketing/voix/officielle/voix.json', 'marketing/systeme-pubs/banque.json') }}-${{ github.run_id }}
+          restore-keys: |
+            pubs-v3-${{ hashFiles('marketing/voix/officielle/voix.json', 'marketing/systeme-pubs/banque.json') }}-
+            pubs-v3-
       - name: Outils (voix Parler-TTS, Whisper, ffmpeg, navigateur, police Inter)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null

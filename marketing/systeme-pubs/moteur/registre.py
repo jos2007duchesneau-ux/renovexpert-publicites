@@ -32,6 +32,8 @@ else:
     if cmd == "publiee":
         pub = json.load(open(sys.argv[4]))
         p.update(statut="publiee", video_id=pub["video_id"], lien_facebook=pub.get("lien", ""), publiee_le=pub["publie_le"])
+        if pub.get("commentaire_lien"):
+            p["commentaire_lien"] = pub["commentaire_lien"]
     elif cmd == "refusee":
         p.update(statut="refusee", refusee_le=now)
     elif cmd == "erreur":

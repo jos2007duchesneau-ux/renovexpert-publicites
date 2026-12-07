@@ -1,18 +1,22 @@
 # Publication des publicités RenovExpert sur la page Facebook officielle (API officielle de Meta).
 # Toutes les heures (gratuit en dépôt public) :
 #   - tickets du dépôt privé avec l'étiquette « publier » ou « refuser » ajoutée par le propriétaire → traités ;
-#   - validation automatique (variable privée PUBS_VALIDATION_AUTO = oui) : à 11 h et 18 h (Québec), publie la plus
-#     ancienne publicité dont TOUS les contrôles automatiques ont passé ; au plus 2 par jour.
+#   - validation automatique (variable privée PUBS_VALIDATION_AUTO = oui) : à partir de 11 h, puis de 18 h (Québec),
+#     jusqu'à 22 h, publie la plus ancienne publicité dont TOUS les contrôles automatiques ont passé ; au plus 2 par
+#     jour (une exécution sautée par GitHub est rattrapée au passage suivant) ;
+#   - lien de suivi en commentaire sous les Reels qui ne l'ont pas ;
+#   - relance de la production du jour si, à 9 h, elle n'a toujours pas eu lieu.
 # Lancement manuel « verifier » : vérifie le jeton et la page, SANS rien publier.
 # Journaux publics : aucune statistique ni donnée privée.
 name: Publication des publicités
 on:
   schedule:
     - cron: "17 * * * *"
+    - cron: "47 * * * *"   # second passage : GitHub saute parfois des exécutions planifiées
   workflow_dispatch:
     inputs:
       action:
-        description: "verifier (aucune publication), traiter (décisions et validation automatique) ou mesurer (vues et conversions, enregistrées en privé)"
+        description: "verifier (aucune publication), traiter (décisions et validation automatique), mesurer (vues et conversions, enregistrées en privé, et lien en commentaire manquant)"
         default: verifier
 permissions:
   contents: read
@@ -50,6 +54,7 @@ jobs:
           echo "::add-mask::$url"; export RAPPORT_URL="$url"
           git clone -q --depth 50 --branch pubs-donnees "https://x-access-token:${GH_TOKEN}@github.com/${PRIVE}.git" donnees
           node marketing/systeme-pubs/moteur/meta.mjs mesures donnees/registre.json > /dev/null 2>&1 && echo "Vues Facebook lues." || echo "Vues Facebook non lues."
+          node marketing/systeme-pubs/moteur/meta.mjs commenter donnees/registre.json > /dev/null 2>&1 && echo "Liens en commentaire vérifiés." || echo "Liens en commentaire non vérifiés."
           node marketing/systeme-pubs/moteur/suivi.mjs site donnees/registre.json
           node marketing/systeme-pubs/moteur/suivi.mjs rapport donnees/registre.json > donnees/RESULTATS.md
           cd donnees && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -60,6 +65,9 @@ jobs:
     if: github.event_name == 'schedule' || inputs.action == 'traiter'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write   # relancer la production du jour (jeton du flux, ce dépôt seulement)
     steps:
       - uses: actions/checkout@v4
       - name: Interrupteurs privés
@@ -73,6 +81,7 @@ jobs:
         if: steps.c.outputs.actif == 'oui'
         env:
           AUTO: ${{ steps.c.outputs.auto }}
+          JETON_FLUX: ${{ github.token }}
         run: |
           set -euo pipefail
           PROPRIO="${PRIVE%%/*}"
@@ -118,14 +127,28 @@ jobs:
               gh issue close "$num" -R "$PRIVE" --reason "not planned" > /dev/null 2>&1; echo "$id : refusée."
             fi
           done
-          # 2. Validation automatique, à 11 h et 18 h (Québec), au plus 2 publications par jour.
-          h=$(TZ=America/Toronto date +%H); jour=$(TZ=America/Toronto date +%F)
-          if [ "$AUTO" = oui ] && { [ "$h" = 11 ] || [ "$h" = 18 ]; }; then
+          # 2. Validation automatique : 1re à partir de 11 h, 2e à partir de 18 h (Québec), rien après 22 h.
+          h=$(TZ=America/Toronto date +%-H); jour=$(TZ=America/Toronto date +%F)
+          permis=$(( (h >= 11 && h < 22) + (h >= 18 && h < 22) ))
+          if [ "$AUTO" = oui ] && [ "$permis" -gt 0 ]; then
             deja=$(python3 -c "import json,datetime,zoneinfo;z=zoneinfo.ZoneInfo('America/Toronto');print(sum(1 for p in json.load(open('$R')) if p.get('statut')=='publiee' and p.get('publiee_le') and datetime.datetime.fromisoformat(p['publiee_le'].replace('Z','+00:00')).astimezone(z).date().isoformat()=='$jour'))")
             id=$(python3 marketing/systeme-pubs/moteur/registre.py prochaine "$R")
-            if [ "$deja" -ge 2 ]; then echo "Déjà 2 publications aujourd'hui."
+            if [ "$deja" -ge "$permis" ]; then echo "Publications du créneau déjà faites ($deja)."
             elif [ -z "$id" ]; then echo "Aucune publicité validée automatiquement en attente."
             else echo "$id : publication automatique (tous les contrôles passaient)."; publier "$id" "" "🤖 Publiée automatiquement (tous les contrôles passaient) :"; fi
+          fi
+          # 3. Lien de suivi en commentaire sous les Reels qui ne l'ont pas encore (rattrapage, jamais en double).
+          if python3 -c "import json,sys;sys.exit(0 if any(p.get('statut')=='publiee' and p.get('video_id') and not p.get('commentaire_lien') for p in json.load(open('$R'))) else 1)"; then
+            node marketing/systeme-pubs/moteur/meta.mjs commenter "$R" > /dev/null 2>&1 && echo "Lien de suivi ajouté en commentaire." || echo "Lien en commentaire : échec (nouvel essai au prochain passage)."
+            echo "CHANGE=1" >> "$GITHUB_ENV"
+          fi
+          # 4. Production du jour manquante à 9 h (exécution planifiée sautée par GitHub) : relance, 3 fois par jour au plus.
+          if [ "$h" -ge 9 ] && ! gh api "repos/$PRIVE/releases/tags/pubs-$jour" --jq .id > /dev/null 2>&1; then
+            runs=$(GH_TOKEN="$JETON_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/runs?created=>=$(date -u +%F)&per_page=20" || echo '{"workflow_runs":[]}')
+            n=$(printf '%s' "$runs" | jq '.workflow_runs | length'); encours=$(printf '%s' "$runs" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            if [ "$encours" -eq 0 ] && [ "$n" -lt 4 ]; then
+              GH_TOKEN="$JETON_FLUX" gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f 'inputs[nombre]=auto' > /dev/null && echo "Production du jour relancée." || echo "Relance de la production impossible."
+            fi
           fi
       - name: Sauvegarde des données (dépôt privé)
         if: always() && env.CHANGE == '1'

@@ -5,11 +5,16 @@
 name: Production des publicités
 on:
   schedule:
+    # GitHub peut retarder ou sauter une exécution planifiée : plusieurs essais par jour, une seule production
+    # (les suivants s'arrêtent si les publicités du jour existent déjà). Le flux de publication relance aussi la
+    # production si elle manque encore à 9 h.
     - cron: "41 9 * * *"   # vers 4 h 41, heure du Québec (hiver)
+    - cron: "23 11 * * *"
+    - cron: "7 13 * * *"
   workflow_dispatch:
     inputs:
       nombre:
-        description: "Nombre de publicités (1 ou 2)"
+        description: "Nombre de publicités (1 ou 2 ; « auto » = 2, seulement si rien n'a été produit aujourd'hui)"
         default: "2"
 permissions:
   contents: read
@@ -35,6 +40,10 @@ jobs:
           a=$(gh api "repos/$PRIVE/actions/variables/PUBS_ACTIF" --jq .value 2>/dev/null || true); [ "$a" = oui ] || a=non
           v=$(gh api "repos/$PRIVE/actions/variables/PUBS_VALIDATION_AUTO" --jq .value 2>/dev/null || true); [ "$v" = oui ] || v=non
           echo "Interrupteur : $a · validation automatique : $v"
+          jour=$(TZ=America/Toronto date +%F)
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || [ "${{ inputs.nombre }}" = auto ]; then
+            if gh api "repos/$PRIVE/releases/tags/pubs-$jour" --jq .id > /dev/null 2>&1; then echo "Publicités du $jour déjà produites : rien à faire."; a=non; fi
+          fi
           echo "actif=$a" >> "$GITHUB_OUTPUT"; echo "auto=$v" >> "$GITHUB_OUTPUT"
 
   produire:
@@ -106,11 +115,12 @@ jobs:
       - name: 1. Résultats (lus et enregistrés en privé, jamais affichés ici)
         run: |
           [ -n "$META_TOKEN" ] && node marketing/systeme-pubs/moteur/meta.mjs mesures donnees/registre.json > /dev/null 2>&1 || true
+          [ -n "$META_TOKEN" ] && node marketing/systeme-pubs/moteur/meta.mjs commenter donnees/registre.json > /dev/null 2>&1 || true
           node marketing/systeme-pubs/moteur/suivi.mjs site donnees/registre.json
           node marketing/systeme-pubs/moteur/suivi.mjs rapport donnees/registre.json > donnees/RESULTATS.md
       - name: 2. Composition
         env:
-          NOMBRE: ${{ inputs.nombre || '2' }}
+          NOMBRE: ${{ (inputs.nombre == 'auto' || !inputs.nombre) && '2' || inputs.nombre }}
         run: python marketing/systeme-pubs/moteur/composer.py "$JOUR" sortie "$NOMBRE" donnees/registre.json
       - name: 3. Production et contrôles automatiques
         timeout-minutes: 90

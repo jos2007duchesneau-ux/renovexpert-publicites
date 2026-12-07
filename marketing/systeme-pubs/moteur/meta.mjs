@@ -4,6 +4,8 @@
 //   node meta.mjs publier dossier_pub            → publie pub.mp4 + description.txt en Reel, puis le lien de
 //                                                  suivi en commentaire de la page ; écrit publication.json
 //   node meta.mjs mesures registre.json          → ajoute vues et réactions de chaque Reel publié au registre
+//   node meta.mjs commenter registre.json        → ajoute le lien de suivi en commentaire sous chaque Reel publié
+//                                                  qui ne l'a pas encore (jamais en double ; aucune republication)
 // Secret (GitHub) META_TOKEN, au choix :
 //   - jeton d'« utilisateur système » Meta Business, sans expiration (recommandé) : le jeton de la page est
 //     redemandé à Meta à CHAQUE exécution, donc renouvelé automatiquement ;
@@ -20,7 +22,8 @@ const SECRET = process.env.META_TOKEN || process.env.META_PAGE_TOKEN || "";
 const PAGE = process.env.META_PAGE_ID || "1478403938694976";
 const NOM_ATTENDU = /renov\s*expert|duchesneau\s*num[ée]rique/i; // page confirmée par le propriétaire le 2026-12-06
 const REQUISES = ["pages_manage_posts", "pages_read_engagement"];
-const CONSEILLEES = ["pages_show_list", "pages_manage_engagement", "read_insights"];
+const CONSEILLEES = ["pages_show_list", "pages_manage_engagement", "read_insights", "pages_read_user_content"];
+const MESSAGE_LIEN = (lien) => `👉 Essai gratuit de 14 jours, sans carte de crédit : ${lien}`;
 const ALERTE_JOURS = 21;
 
 let jetonPage = "";
@@ -108,7 +111,7 @@ async function publier(dossier) {
   let commentaire = "";
   if (lien) {
     try {
-      commentaire = (await api("POST", `/${video_id}/comments`, { message: `👉 Essai gratuit de 14 jours, sans carte de crédit : ${lien}` })).id || "";
+      commentaire = (await api("POST", `/${video_id}/comments`, { message: MESSAGE_LIEN(lien) })).id || "";
     } catch (e) {
       console.log(`Commentaire avec le lien non publié (permission pages_manage_engagement ?) : ${e.message}`);
     }
@@ -136,12 +139,36 @@ async function mesures(fichier) {
   console.log("Statistiques Facebook à jour :", reg.filter((p) => p.mesures?.mesure_le).length, "publicité(s)");
 }
 
+/** Lien de suivi en commentaire sous les Reels publiés qui ne l'ont pas : vérifie d'abord les commentaires
+ *  existants de la page (aucun doublon, même si un enregistrement précédent s'est perdu). */
+async function commenter(fichier) {
+  const reg = JSON.parse(readFileSync(fichier, "utf8"));
+  await jetonDeLaPage();
+  let n = 0;
+  for (const p of reg) {
+    if (p.statut !== "publiee" || !p.video_id || !p.lien || p.commentaire_lien) continue;
+    try {
+      const existants = (await api("GET", `/${p.video_id}/comments`, { fields: "id,from,message", limit: "100", filter: "stream" })).data || [];
+      const deja = existants.find((c) => c.from?.id === PAGE && (c.message || "").includes(p.lien));
+      p.commentaire_lien = deja ? deja.id : (await api("POST", `/${p.video_id}/comments`, { message: MESSAGE_LIEN(p.lien) })).id || "";
+      p.commentaire_le = new Date().toISOString();
+      if (p.commentaire_lien) n++;
+      console.log(`${p.id} : lien de suivi ${deja ? "déjà présent" : "ajouté"} en commentaire.`);
+    } catch (e) {
+      console.log(`${p.id} : commentaire non ajouté (${e.message.split(" → ")[1]?.slice(0, 120) || "erreur"}).`);
+    }
+  }
+  writeFileSync(fichier, JSON.stringify(reg, null, 1));
+  console.log(`Commentaires avec lien : ${n} ajouté(s) ou retrouvé(s).`);
+}
+
 const [cmd, arg] = process.argv.slice(2);
 try {
   if (cmd === "verifier") await verifier();
   else if (cmd === "publier") await publier(arg);
   else if (cmd === "mesures") await mesures(arg);
-  else { console.log("Usage : node meta.mjs verifier | publier dossier | mesures registre.json"); process.exit(2); }
+  else if (cmd === "commenter") await commenter(arg);
+  else { console.log("Usage : node meta.mjs verifier | publier dossier | mesures registre.json | commenter registre.json"); process.exit(2); }
 } catch (e) {
   console.error("ÉCHEC :", masque(e.message));
   if (process.env.META_SANTE) writeFileSync(process.env.META_SANTE, JSON.stringify({ ok: false, erreur: masque(e.message), verifie_le: new Date().toISOString() }, null, 1));

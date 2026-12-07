@@ -67,7 +67,13 @@ def composer(jour, n=2, registre=()):
             images = {BANQUE["benefices"][x]["image"] for x in (b1, b2, b3)}
             if len(images) == 3 and len({b1, b2, b3}) == 3 and (a["id"], (b1, b2, b3)) not in refusees:
                 break
-        fiches.append(fiche(jour, "abcdefgh"[k], a, [b1, b2, b3], rnd))
+        # Lettre libre du jour : jamais un identifiant (donc un lien de suivi) déjà utilisé, même par une publicité refusée.
+        pris = {p["id"] for p in registre} | {x["id"] for x in fiches}
+        base = f"pub-{jour[2:4]}{jour[5:7]}{jour[8:10]}"
+        lettre = next((l for l in "abcdefgh" if base + l not in pris), None)
+        if lettre is None:
+            break
+        fiches.append(fiche(jour, lettre, a, [b1, b2, b3], rnd))
     return fiches
 
 

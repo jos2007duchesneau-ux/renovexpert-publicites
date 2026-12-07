@@ -170,7 +170,9 @@ jobs:
             GH_TOKEN="$GH_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$w.yml/runs?per_page=100&created=>=$(date -u -d '4 days ago' +%F)" --paginate --jq '.workflow_runs[] | {id, event, status, conclusion, created_at, display_title}' | jq -s . > "runs-$w.json" || echo "[]" > "runs-$w.json"
           done
           GH_TOKEN="$GH_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publication.yml/runs?per_page=100" --paginate --jq '.workflow_runs[] | select(.display_title | test("declencheur")) | .created_at' | sort | head -1 > debut.txt || true
-          python3 marketing/systeme-pubs/moteur/autonomie.py runs-publication.json runs-production.json donnees/registre.json "$(cat debut.txt)" > autonomie.md || { echo "Analyse de l'autonomie illisible."; exit 0; }
+          # Corrections du code (commits du dépôt public) : chacune relance la fenêtre de 72 h.
+          GH_TOKEN="$GH_FLUX" gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=50&since=$(date -u -d '5 days ago' +%FT%TZ)" --jq '[.[] | {date: .commit.committer.date, message: .commit.message}]' > corrections.json || echo "[]" > corrections.json
+          python3 marketing/systeme-pubs/moteur/autonomie.py runs-publication.json runs-production.json donnees/registre.json "$(cat debut.txt)" corrections.json > autonomie.md || { echo "Analyse de l'autonomie illisible."; exit 0; }
           etat=$(head -1 autonomie.md)
           echo "Surveillance : $(echo "$etat" | sed 's/<!-- \(.*\) -->/\1/')"
           case "$etat" in
@@ -181,7 +183,7 @@ jobs:
           esac
           case "$etat" in
             *"validation-prete"*)
-              t="Validation de l'autonomie sur 72 heures"
+              t="Validation de l'autonomie sur 72 heures (depuis le $(sed -n 's/^<!-- fenetre: \(.*\) -->$/\1/p' autonomie.md | head -1))"
               gh issue list -R "$PRIVE" --state all --search "in:title \"$t\"" --json number --jq '.[0].number // empty' | grep -q . || \
                 { gh issue create -R "$PRIVE" --label rapport-pubs --title "$t" --body-file autonomie.md > /dev/null && echo "Rapport de validation envoyé (dépôt privé)."; } ;;
           esac

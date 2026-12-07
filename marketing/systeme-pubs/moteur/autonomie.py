@@ -1,6 +1,9 @@
 # Surveillance des déclenchements et validation de l'autonomie sur 72 heures (sans aucun lancement manuel).
-#   python3 autonomie.py runs-publication.json runs-production.json registre.json [debut]
-# debut : première exécution lancée par le déclencheur horaire externe (ISO). Première ligne de la sortie :
+#   python3 autonomie.py runs-publication.json runs-production.json registre.json [debut] [corrections.json]
+# debut : première exécution lancée par le déclencheur horaire externe (ISO).
+# corrections.json : commits du dépôt public [{date, message}] = corrections du code (intervention de Claude
+#   ou du propriétaire). Toute correction relance la fenêtre de 72 h : seules comptent les reprises autonomes.
+# Première ligne de la sortie :
 #   <!-- etat: en-attente-declencheur | en-cours | validation-prete [declencheur-muet] -->
 # puis le rapport en Markdown (corps d'un ticket du dépôt privé).
 import collections, datetime as dt, json, os, sys
@@ -25,8 +28,11 @@ def source(run):
     return "manuel" if run.get("event") == "workflow_dispatch" else run.get("event", "?")
 
 
-def analyse(pubs, prods, reg, debut, now):
+def analyse(pubs, prods, reg, debut, now, corrections=()):
     etats, L = [], []
+    interventions = sorted((c for c in corrections if debut and quand(c["date"]) >= quand(debut)), key=lambda c: c["date"])
+    if interventions:  # la fenêtre recommence après la dernière correction
+        debut = max(debut, interventions[-1]["date"], key=quand)
     dern = [quand(r["created_at"]) for r in pubs if source(r) == "declencheur"]
     if not debut:
         etats.append("en-attente-declencheur")
@@ -38,6 +44,7 @@ def analyse(pubs, prods, reg, debut, now):
               "Correction : créer un nouveau jeton (mêmes réglages) et le remplacer dans les propriétés du script Google (GITHUB_TOKEN).", ""]
     if debut:
         d0 = quand(debut); d1 = d0 + DUREE
+        L.append(f"<!-- fenetre: {d0.astimezone(Q):%Y-%m-%d %H:%M} -->")
         fini = now >= d1
         etats.append("validation-prete" if fini else "en-cours")
         fen = lambda r: d0 <= quand(r["created_at"]) < min(d1, now)
@@ -71,6 +78,11 @@ def analyse(pubs, prods, reg, debut, now):
               "| Critère | Résultat | Détail |", "|---|---|---|"]
         L += [f"| {n} | {'✅' if v else '❌'} | {d} |" for n, v, d in crit]
         L += ["", "Lancements par origine : " + " · ".join(f"{k} {v}" for k, v in sources.most_common()), ""]
+        L += ["## Reprises autonomes (sans intervention)", ""]
+        L += [f"- {quand(r['created_at']).astimezone(Q):%Y-%m-%d %H:%M} : {r.get('display_title', '')} en échec, repris automatiquement." for r in repris] or ["- Aucune (aucun échec dans la fenêtre)."]
+        L += ["", "## Corrections nécessitant une intervention (relancent la fenêtre de 72 h)", ""]
+        L += [f"- {quand(c['date']).astimezone(Q):%Y-%m-%d %H:%M} : {c['message'].splitlines()[0]}" for c in interventions] or ["- Aucune."]
+        L += [""]
         if robots:
             L += [f"⚠️ Arrivées supérieures aux vues (robots de Meta probablement encore comptés sur le site) : {', '.join(robots)}.", ""]
     # Performances par public (toutes les publicités publiées) : clients payants d'abord.
@@ -94,7 +106,8 @@ def analyse(pubs, prods, reg, debut, now):
 if __name__ == "__main__":
     pubs, prods, reg = lire(sys.argv[1]), lire(sys.argv[2]), lire(sys.argv[3])
     debut = (sys.argv[4] if len(sys.argv) > 4 else "").strip()
+    corrections = lire(sys.argv[5]) if len(sys.argv) > 5 else []
     now = dt.datetime.fromisoformat(os.environ["MAINTENANT"]) if os.environ.get("MAINTENANT") else dt.datetime.now(dt.timezone.utc)
-    etats, L = analyse(pubs, prods, reg, debut, now)
+    etats, L = analyse(pubs, prods, reg, debut, now, corrections)
     print(f"<!-- etat: {' '.join(etats)} -->")
     print("\n".join(L))

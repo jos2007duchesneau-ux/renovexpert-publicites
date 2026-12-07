@@ -12,7 +12,12 @@ EXPLORATION = 0.3  # part des choix faits au hasard, pour continuer d'apprendre
 
 def valeur(m):
     """Valeur d'une publicité publiée : les clients payants d'abord, puis les essais, les demandes, les visites."""
-    return 100 * m.get("clients", 0) + 20 * m.get("essais", 0) + 8 * m.get("demandes", 0) + 1 * m.get("arrivees", 0)
+    # Arrivées plafonnées aux vues : une arrivée sans vue vient des robots de Meta qui ouvrent les liens publiés.
+    arrivees = min(m.get("arrivees", 0), m.get("vues", 0))
+    return 100 * m.get("clients", 0) + 20 * m.get("essais", 0) + 8 * m.get("demandes", 0) + 1 * arrivees
+
+
+VUES_MIN = 300  # en dessous, on divise quand même par 300 : 1 visite sur 2 vues ne vaut pas 500 pour 1 000 vues
 
 
 def scores(registre):
@@ -22,7 +27,7 @@ def scores(registre):
         if pub.get("statut") != "publiee":
             continue
         m = pub.get("mesures", {})
-        vues = max(m.get("vues", 0), 1)
+        vues = max(m.get("vues", 0), VUES_MIN)
         v = valeur(m) / vues * 1000
         for el in [("accroche", pub["accroche"])] + [("benefice", b) for b in pub["benefices"]]:
             s, n = tot.get(el, (0.0, 0))

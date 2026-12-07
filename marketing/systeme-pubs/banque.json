@@ -1,5 +1,5 @@
 {
- "_note": "Banque du système de publicités. Toute phrase de la voix et de l'écran doit rester fidèle aux affirmations approuvées (affirmations approuvées du produit). Les « problèmes » décrivent la réalité de l'entrepreneur, jamais une promesse. Les fonctions « to_confirm » (tâches, comptabilité, équipe) et BETA ne sont pas utilisées.",
+ "_note": "Banque du système de publicités. Toute phrase de la voix et de l'écran doit rester fidèle aux affirmations approuvées (affirmations approuvées du produit) et à ce que le logiciel fait réellement (audit du code du 2026-12-07). Les « problèmes » décrivent la réalité de l'entrepreneur, jamais une promesse. Les fonctions « to_confirm » (tâches, comptabilité, équipe) et BETA ne sont pas utilisées. Site Web : logo, textes, services et photos sont personnalisables, PAS les couleurs ; ses textes fixes parlent de rénovation et de construction : le site n'est donc promis qu'aux publics « renovation » (entrepreneurs en rénovation, peintres, travailleurs autonomes en rénovation et réparation). Les autres publics (paysagistes, nettoyage, autres services) ne voient que la gestion (clients, agenda, soumissions, factures, paiements), et leur description dit que RenovExpert est d'abord conçu pour la rénovation.",
  "accroches": [
   {
    "id": "soir",
@@ -45,7 +45,9 @@
     "pdf_rbq",
     "chantier_devient",
     "factures_claires"
-   ]
+   ],
+   "famille": "gestion",
+   "public": "entrepreneurs"
   },
   {
    "id": "papier",
@@ -88,7 +90,9 @@
     "factures_claires",
     "soumission_taxes",
     "facture_sans_recopier"
-   ]
+   ],
+   "famille": "renovation",
+   "public": "entrepreneurs"
   },
   {
    "id": "eparpille",
@@ -131,7 +135,9 @@
     "agenda",
     "chantier_clic",
     "telephone"
-   ]
+   ],
+   "famille": "renovation",
+   "public": "entrepreneurs"
   },
   {
    "id": "recopier",
@@ -174,7 +180,9 @@
     "soumission_taxes",
     "factures_claires",
     "qui_doit"
-   ]
+   ],
+   "famille": "gestion",
+   "public": "entrepreneurs"
   },
   {
    "id": "qui_doit",
@@ -216,7 +224,9 @@
     "facture_sans_recopier",
     "factures_claires",
     "soumission_taxes"
-   ]
+   ],
+   "famille": "gestion",
+   "public": "entrepreneurs"
   },
   {
    "id": "demandes",
@@ -254,11 +264,15 @@
     ]
    },
    "benefices": [
-    "site",
+    "demandes_arrivent",
+    "source_site",
+    "fiche_suivi",
     "agenda",
     "soumission_taxes",
-    "pdf_rbq"
-   ]
+    "prochaine_etape"
+   ],
+   "famille": "clientele_site",
+   "public": "entrepreneurs"
   },
   {
    "id": "bureau",
@@ -301,7 +315,377 @@
     "facture_sans_recopier",
     "telephone",
     "qui_doit"
+   ],
+   "famille": "renovation",
+   "public": "entrepreneurs"
+  },
+  {
+   "id": "pas_de_site",
+   "famille": "clientele_site",
+   "public": "entrepreneurs",
+   "angle": "site",
+   "hook": "Ton entreprise n'a pas encore de site Web ?",
+   "etiquette": "🔎 RECHERCHE",
+   "etiquette_petit": "« entrepreneur près de chez moi »",
+   "titre": "Pas encore<br><span class=\"a\">de site Web ?</span>",
+   "probleme": "Le client cherche en ligne. Sans site, il appelle souvent ailleurs.",
+   "probleme_titre": "Le client<br>cherche en ligne.",
+   "cartes": [
+    [
+     "🔎 Aucun site trouvé",
+     "pour ton entreprise",
+     "c5"
+    ],
+    [
+     "📞 Il appelle ailleurs",
+     "le contrat part",
+     "c2"
+    ],
+    [
+     "Site Web ✔",
+     "tes services · tes photos",
+     "c6 bleu"
+    ]
+   ],
+   "virage": "Avec RenovExpert, ton site Web pro est inclus.",
+   "virage_titre": "Ton site Web, inclus.",
+   "clips": {
+    "s1": "44787",
+    "s2": [
+     "4915",
+     "39803"
+    ]
+   },
+   "benefices": [
+    "site_pro",
+    "demandes_arrivent",
+    "fiche_suivi",
+    "agenda",
+    "telephone",
+    "prochaine_etape"
    ]
+  },
+  {
+   "id": "peintre",
+   "famille": "clientele_site",
+   "public": "peintres",
+   "angle": "demandes",
+   "hook": "Peintre ? Tes demandes arrivent de partout ?",
+   "etiquette": "🎨 PEINTURE",
+   "etiquette_petit": "3 demandes cette semaine",
+   "titre": "Tes demandes,<br><span class=\"a\">éparpillées ?</span>",
+   "probleme": "Un texto, un courriel, un appel manqué, et le contrat part ailleurs.",
+   "probleme_titre": "Le client<br>n'attend pas.",
+   "cartes": [
+    [
+     "💬 « Combien pour mon salon ? »",
+     "texto · lundi",
+     "c5"
+    ],
+    [
+     "📞 Appel manqué",
+     "Mme Bouchard",
+     "c2"
+    ],
+    [
+     "✉️ Demande de prix",
+     "il y a 5 jours",
+     "c1"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tes demandes au même endroit.",
+   "virage_titre": "Chaque demande, au même endroit.",
+   "clips": {
+    "s1": "4915",
+    "s2": [
+     "39803",
+     "39852"
+    ]
+   },
+   "benefices": [
+    "demandes_arrivent",
+    "source_site",
+    "fiche_suivi",
+    "soumission_taxes",
+    "agenda",
+    "prochaine_etape"
+   ]
+  },
+  {
+   "id": "clients_partout",
+   "famille": "clientele_site",
+   "public": "autonomes",
+   "angle": "clientele",
+   "hook": "Tes clients sont éparpillés dans ton téléphone ?",
+   "etiquette": "📱 TES CLIENTS",
+   "etiquette_petit": "textos · notes · courriels",
+   "titre": "Tes clients,<br><span class=\"a\">éparpillés ?</span>",
+   "probleme": "Un nom dans tes textos, un numéro sur un papier, une adresse dans un courriel.",
+   "probleme_titre": "L'info est<br>partout.",
+   "cartes": [
+    [
+     "💬 « C'est quoi l'adresse ? »",
+     "texto",
+     "c5"
+    ],
+    [
+     "Numéro ✍️",
+     "sur un bout de papier",
+     "c3 manuscrit"
+    ],
+    [
+     "✉️ Le prix ?",
+     "dans quel courriel ?",
+     "c1"
+    ]
+   ],
+   "virage": "Avec RenovExpert, chaque client a sa fiche.",
+   "virage_titre": "Chaque client, sa fiche.",
+   "clips": {
+    "s1": "4915",
+    "s2": [
+     "39855",
+     "39852"
+    ]
+   },
+   "benefices": [
+    "fiche_suivi",
+    "demandes_arrivent",
+    "agenda",
+    "soumission_taxes",
+    "qui_doit",
+    "telephone"
+   ]
+  },
+  {
+   "id": "image_pro",
+   "famille": "clientele_site",
+   "public": "entrepreneurs",
+   "angle": "professionnaliser",
+   "hook": "Ton entreprise a-t-elle l'air aussi pro que ton travail ?",
+   "etiquette": "PREMIÈRE IMPRESSION",
+   "etiquette_petit": "le client compare",
+   "titre": "Aussi pro<br><span class=\"a\">que ton travail ?</span>",
+   "probleme": "Le client compare avant de choisir, et la première impression compte.",
+   "probleme_titre": "Le client<br>compare.",
+   "cartes": [
+    [
+     "Soumission ✍️",
+     "à la main · total ?",
+     "manuscrit"
+    ],
+    [
+     "Pas de site Web",
+     "« vous avez un site ? »",
+     "c2"
+    ],
+    [
+     "Site et soumission ✔",
+     "logo · taxes · PDF",
+     "c6 bleu"
+    ]
+   ],
+   "virage": "Avec RenovExpert, ton entreprise fait pro.",
+   "virage_titre": "Ton entreprise fait pro.",
+   "clips": {
+    "s1": "44787",
+    "s2": [
+     "42652",
+     "39855"
+    ]
+   },
+   "benefices": [
+    "site_pro",
+    "soumission_taxes",
+    "factures_claires",
+    "demandes_arrivent",
+    "fiche_suivi"
+   ],
+   "hook_sous_titre": "Ton entreprise a l'air aussi pro que ton travail ?"
+  },
+  {
+   "id": "rappeler",
+   "famille": "clientele_site",
+   "public": "autonomes",
+   "angle": "suivi",
+   "hook": "Combien de demandes as-tu oublié de rappeler ?",
+   "etiquette": "À RAPPELER",
+   "etiquette_petit": "depuis 6 jours",
+   "titre": "Des demandes<br><span class=\"a\">oubliées ?</span>",
+   "probleme": "Une demande qu'on ne rappelle pas, c'est un client qui signe ailleurs.",
+   "probleme_titre": "Le client<br>signe ailleurs.",
+   "cartes": [
+    [
+     "Rappeler Mme Roy !!",
+     "oublié",
+     "c3"
+    ],
+    [
+     "📞 Appel manqué (2)",
+     "vendredi",
+     "c5"
+    ],
+    [
+     "✉️ Demande de soumission",
+     "sans réponse",
+     "c2"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tu sais qui rappeler.",
+   "virage_titre": "Tu sais qui rappeler.",
+   "clips": {
+    "s1": "39803",
+    "s2": [
+     "4915",
+     "39852"
+    ]
+   },
+   "benefices": [
+    "fiche_suivi",
+    "demandes_arrivent",
+    "source_site",
+    "agenda",
+    "telephone",
+    "prochaine_etape"
+   ]
+  },
+  {
+   "id": "paysagiste",
+   "famille": "gestion",
+   "public": "paysagistes",
+   "angle": "paperasse",
+   "hook": "Paysagiste ? Ta paperasse t'attend le soir ?",
+   "etiquette": "🌿 APRÈS LA JOURNÉE",
+   "etiquette_petit": "soumissions · factures",
+   "titre": "Ta paperasse<br><span class=\"a\">t'attend le soir ?</span>",
+   "probleme": "Soumissions, factures, rappels : tout s'empile après ta journée dehors.",
+   "probleme_titre": "La paperasse<br>s'empile.",
+   "cartes": [
+    [
+     "Soumission à finir…",
+     "terrassement · M. Roy",
+     "c6"
+    ],
+    [
+     "FACTURE EN RETARD",
+     "F-0217 · 1 850 $",
+     "c2"
+    ],
+    [
+     "Rappeler 3 clients",
+     "pour le printemps",
+     "c1"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tout est au même endroit.",
+   "virage_titre": "Tout au même endroit.",
+   "clips": {
+    "s1": "10472",
+    "s2": [
+     "43697",
+     "39854"
+    ]
+   },
+   "benefices": [
+    "fiche_suivi",
+    "soumission_taxes",
+    "facture_sans_recopier",
+    "qui_doit",
+    "agenda",
+    "telephone"
+   ]
+  },
+  {
+   "id": "nettoyage",
+   "famille": "gestion",
+   "public": "nettoyage",
+   "angle": "paiements",
+   "hook": "Entreprise de nettoyage ? Qui te doit encore de l'argent ?",
+   "etiquette": "💳 PAIEMENTS",
+   "etiquette_petit": "ce mois-ci",
+   "titre": "Qui te doit<br><span class=\"a\">encore de l'argent ?</span>",
+   "probleme": "Factures envoyées, paiements reçus, retards : difficile de tout suivre.",
+   "probleme_titre": "Difficile<br>de tout suivre.",
+   "cartes": [
+    [
+     "FACTURE EN RETARD",
+     "F-0088 · 640 $",
+     "c2"
+    ],
+    [
+     "Payée ?",
+     "virement à vérifier",
+     "c1"
+    ],
+    [
+     "Client du mardi",
+     "facture à faire",
+     "c5"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tu sais qui te doit.",
+   "virage_titre": "Tu sais qui te doit.",
+   "clips": {
+    "s1": "5319",
+    "s2": [
+     "39852",
+     "39854"
+    ]
+   },
+   "benefices": [
+    "qui_doit",
+    "factures_claires",
+    "facture_sans_recopier",
+    "fiche_suivi",
+    "agenda",
+    "soumission_taxes"
+   ]
+  },
+  {
+   "id": "autonome_temps",
+   "famille": "gestion",
+   "public": "services",
+   "angle": "temps",
+   "hook": "Travailleur autonome ? La paperasse te vole tes soirées ?",
+   "etiquette": "22:14",
+   "etiquette_petit": "encore au bureau",
+   "titre": "La paperasse<br><span class=\"a\">te vole tes soirées ?</span>",
+   "probleme": "Soumissions, factures, rappels : tout ça après ta journée de travail.",
+   "probleme_titre": "Le bureau<br>déborde.",
+   "cartes": [
+    [
+     "Soumission à finir…",
+     "le client attend",
+     "c6"
+    ],
+    [
+     "Facture à faire",
+     "travail terminé",
+     "c2"
+    ],
+    [
+     "Relancer le client",
+     "soumission envoyée",
+     "c1"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tu gagnes du temps.",
+   "virage_titre": "Tu gagnes du temps.",
+   "clips": {
+    "s1": "39854",
+    "s2": [
+     "42652",
+     "39855"
+    ]
+   },
+   "benefices": [
+    "soumission_taxes",
+    "facture_sans_recopier",
+    "fiche_suivi",
+    "qui_doit",
+    "telephone"
+   ],
+   "etiquette_horloge": true
   }
  ],
  "benefices": {
@@ -336,7 +720,8 @@
    "fonction": "site_web",
    "voix": "Ton site Web envoie les demandes direct dans ton logiciel.",
    "titre": "Ton site Web,<br><span class=b>relié à tes demandes.</span>",
-   "image": "e-site.png"
+   "image": "e-site.png",
+   "site": true
   },
   "factures_claires": {
    "fonction": "facturation",
@@ -376,12 +761,59 @@
    "titre": "Sur ton téléphone,<br><span class=b>dans le navigateur.</span>",
    "image": "e-chantier.png",
    "court": true
+  },
+  "site_pro": {
+   "fonction": "site_web",
+   "site": true,
+   "voix": "Ton site Web pro, à ton nom, avec tes photos.",
+   "titre": "Ton site Web pro.<br><span class=b>Ton nom, tes services, tes photos.</span>",
+   "image": "e-site.png"
+  },
+  "demandes_arrivent": {
+   "fonction": "formulaire_demande",
+   "site": true,
+   "voix": "Les demandes du site arrivent dans ton logiciel.",
+   "titre": "Chaque demande<br><span class=b>arrive dans ton logiciel.</span>",
+   "image": "e-demandes.png"
+  },
+  "source_site": {
+   "fonction": "formulaire_demande",
+   "site": true,
+   "voix": "Le projet du client est déjà écrit.",
+   "titre": "Le projet du client,<br><span class=b>déjà écrit.</span>",
+   "image": "e-demande-site.png"
+  },
+  "fiche_suivi": {
+   "fonction": "prospects_clients",
+   "voix": "Chaque client a sa fiche, jusqu'au paiement.",
+   "titre": "Chaque client a sa fiche.<br><span class=b>De la demande au paiement.</span>",
+   "image": "e-prospect.png"
+  },
+  "prochaine_etape": {
+   "fonction": "prospects_clients",
+   "voix": "Et tu vois tout de suite qui rappeler.",
+   "titre": "Tu sais<br><span class=b>qui rappeler.</span>",
+   "image": "e-demandes.png",
+   "court": true
   }
  },
- "cta": {
-  "voix": "Essaie-le gratuitement pendant quatorze jours, sans carte de crédit.",
-  "sous_titre": "Essaie-le gratuitement 14 jours, sans carte de crédit."
- },
+ "cta": [
+  {
+   "id": "essai14",
+   "voix": "Essaie-le gratuitement pendant quatorze jours, sans carte de crédit.",
+   "sous_titre": "Essaie-le gratuitement 14 jours, sans carte de crédit."
+  },
+  {
+   "id": "sans_frais",
+   "voix": "Essai gratuit de quatorze jours, sans carte, sans frais d'installation.",
+   "sous_titre": "Essai gratuit 14 jours, sans carte, 0 $ d'installation."
+  },
+  {
+   "id": "lien",
+   "voix": "Essaie-le gratuitement quatorze jours. Le lien est juste en dessous.",
+   "sous_titre": "Essaie-le gratuitement 14 jours. Le lien est en dessous."
+  }
+ ],
  "clips": {
   "_licence": "Mixkit Stock Video Free License : usage commercial permis, sans mention obligatoire. Vérifiée sur la page de chaque clip le 27 novembre 2026. Les clips « Mixkit Restricted License » sont exclus. Ajouter un clip ici seulement après avoir lu la licence sur sa page.",
   "39854": {
@@ -431,6 +863,55 @@
    "vertical": false,
    "page": "Mixkit, clip n° 1457 (licence Free vérifiée le 27 novembre 2026 pour la publicité 2)",
    "debut": 0
+  },
+  "10472": {
+   "titre": "Man mowing the lawn with a mower",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/man-mowing-the-lawn-with-a-mower-10472/",
+   "debut": 1,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
+  },
+  "43697": {
+   "titre": "Gardener arranging the soil for a plant",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/gardener-arranging-the-soil-for-a-plant-43697/",
+   "debut": 1,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
+  },
+  "5319": {
+   "titre": "Man with face mask cleaning the surface of a bathroom",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/man-with-face-mask-cleaning-the-surface-of-a-bathroom-5319/",
+   "debut": 2,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
+  },
+  "42652": {
+   "titre": "Entrepreneur woman typing on her laptop",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/entrepreneur-woman-typing-on-her-laptop-42652/",
+   "debut": 1,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
+  },
+  "4915": {
+   "titre": "Hands of a person typing on a cell phone",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/hands-of-a-person-typing-on-a-cell-phone-4915/",
+   "debut": 1,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
+  },
+  "39803": {
+   "titre": "Man in his apartment during a phone call",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/man-in-his-apartment-during-a-phone-call-39803/",
+   "debut": 1,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
+  },
+  "44787": {
+   "titre": "Elegant woman working hard in an office",
+   "vertical": true,
+   "page": "https://mixkit.co/free-stock-video/elegant-woman-working-hard-in-an-office-44787/",
+   "debut": 1,
+   "licence": "Mixkit Stock Video Free License vérifiée sur la page du clip le 7 décembre 2026"
   }
  },
  "clips_virage": [
@@ -441,5 +922,50 @@
   "1457",
   "1459"
  ],
- "_voix": "La voix « Daniel » prononce mal « pis » (« pite ») : la voix dit « et ». Elle prononce parfois « Rénov » comme « Rénauf » : le contrôle Whisper refait alors des prises."
+ "_voix": "La voix « Daniel » prononce mal « pis » (« pite ») : la voix dit « et ». Elle prononce parfois « Rénov » comme « Rénauf » : le contrôle Whisper refait alors des prises.",
+ "familles": {
+  "_note": "Part initiale de chaque famille de publicités ; ajustée automatiquement selon les résultats réels (clients payants d'abord). Chaque famille garde au moins 5 %.",
+  "clientele_site": {
+   "part": 0.7,
+   "nom": "Gestion de clientèle et site Web professionnel"
+  },
+  "gestion": {
+   "part": 0.2,
+   "nom": "Gestion d'entreprise et productivité"
+  },
+  "renovation": {
+   "part": 0.1,
+   "nom": "Gestion de rénovation et de chantier"
+  }
+ },
+ "publics": {
+  "_note": "site_ok : le site Web peut être mis de l'avant (ses textes fixes parlent de rénovation). Les publics « essai » partent avec un poids réduit et grandissent s'ils amènent des résultats.",
+  "entrepreneurs": {
+   "nom": "Entrepreneurs en rénovation et construction",
+   "site_ok": true
+  },
+  "peintres": {
+   "nom": "Peintres",
+   "site_ok": true
+  },
+  "autonomes": {
+   "nom": "Travailleurs autonomes (rénovation, réparation, entretien)",
+   "site_ok": true
+  },
+  "paysagistes": {
+   "nom": "Paysagistes",
+   "site_ok": false,
+   "essai": true
+  },
+  "nettoyage": {
+   "nom": "Entreprises de nettoyage",
+   "site_ok": false,
+   "essai": true
+  },
+  "services": {
+   "nom": "Autres entreprises de services",
+   "site_ok": false,
+   "essai": true
+  }
+ }
 }

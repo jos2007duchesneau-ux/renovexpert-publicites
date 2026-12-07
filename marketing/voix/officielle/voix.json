@@ -1,0 +1,18 @@
+{
+ "moteur": "parler-tts/parler-tts-mini-multilingual-v1.1",
+ "licence": "Apache-2.0",
+ "description": "Daniel's voice is confident, warm and friendly, with a fairly fast-paced and dynamic delivery and natural pauses. The recording is of very high quality, with the voice sounding clear and very close up.",
+ "prises": [
+  1,
+  2,
+  3
+ ],
+ "prononciation": {
+  "RenovExpert": "Rénov Expert",
+  "renovexpertapp.ca": "Rénov Expert app, point C A",
+  "PDF": "pé dé èf",
+  "RBQ": "erre bé ku",
+  "TPS": "té pé esse",
+  "TVQ": "té vé ku"
+ }
+}

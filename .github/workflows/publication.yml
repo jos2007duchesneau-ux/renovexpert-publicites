@@ -1,0 +1,112 @@
+# Publication des publicités RenovExpert sur la page Facebook officielle (API officielle de Meta).
+# Toutes les heures (gratuit en dépôt public) :
+#   - tickets du dépôt privé avec l'étiquette « publier » ou « refuser » ajoutée par le propriétaire → traités ;
+#   - validation automatique (variable privée PUBS_VALIDATION_AUTO = oui) : à 11 h et 18 h (Québec), publie la plus
+#     ancienne publicité dont TOUS les contrôles automatiques ont passé ; au plus 2 par jour.
+# Lancement manuel « verifier » : vérifie le jeton et la page, SANS rien publier.
+# Journaux publics : aucune statistique ni donnée privée.
+name: Publication des publicités
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "verifier (aucune publication) ou traiter (décisions et validation automatique)"
+        default: verifier
+permissions:
+  contents: read
+concurrency:
+  group: publication
+  cancel-in-progress: false
+env:
+  PRIVE: jos2007duchesneau-ux/agentia
+  GH_TOKEN: ${{ secrets.AGENTIA_TOKEN }}
+  META_TOKEN: ${{ secrets.META_TOKEN }}
+  PUBS_PUBLIC: "1"
+jobs:
+  verifier:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'verifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier le jeton Meta et la page (aucune publication)
+        shell: bash
+        run: node marketing/systeme-pubs/moteur/meta.mjs verifier
+
+  traiter:
+    if: github.event_name == 'schedule' || inputs.action == 'traiter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Interrupteurs privés
+        id: c
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false ] || { echo "Dépôt non public : arrêt."; echo "actif=non" >> "$GITHUB_OUTPUT"; exit 0; }
+          echo "actif=$(gh api "repos/$PRIVE/actions/variables/PUBS_ACTIF" --jq .value 2>/dev/null || echo '?')" >> "$GITHUB_OUTPUT"
+          echo "auto=$(gh api "repos/$PRIVE/actions/variables/PUBS_VALIDATION_AUTO" --jq .value 2>/dev/null || echo non)" >> "$GITHUB_OUTPUT"
+      - name: Décisions et validation automatique
+        if: steps.c.outputs.actif == 'oui'
+        env:
+          AUTO: ${{ steps.c.outputs.auto }}
+        run: |
+          set -euo pipefail
+          PROPRIO="${PRIVE%%/*}"
+          git clone -q --depth 50 --branch pubs-donnees "https://x-access-token:${GH_TOKEN}@github.com/${PRIVE}.git" donnees
+          git -C donnees config user.name "github-actions[bot]"; git -C donnees config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          R=donnees/registre.json
+          champ() { python3 -c "import json,sys;print(next((p.get(sys.argv[2],'') for p in json.load(open('$R')) if p['id']==sys.argv[1]),''))" "$1" "$2"; }
+          publier() {  # $1 = id, $2 = numéro du ticket (facultatif), $3 = texte
+            local id=$1 num=${2:-} tag; tag=$(champ "$id" version)
+            rm -rf p && mkdir -p p && gh release download "$tag" -R "$PRIVE" -p "$id.mp4" -p "$id.txt" -D p
+            mv "p/$id.mp4" p/pub.mp4; mv "p/$id.txt" p/description.txt
+            if ! node marketing/systeme-pubs/moteur/meta.mjs publier p; then
+              # Jamais de nouvel essai automatique (évite un double Reel) : le propriétaire décide.
+              python3 marketing/systeme-pubs/moteur/registre.py erreur "$R" "$id" > /dev/null; echo "CHANGE=1" >> "$GITHUB_ENV"
+              [ -z "$num" ] && num=$(gh issue list -R "$PRIVE" --state open --label pub-proposee --search "$id in:title" --json number --jq '.[0].number // empty')
+              [ -n "$num" ] && gh issue comment "$num" -R "$PRIVE" --body "❌ Échec de la publication (détail : exécution ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Vérifie la page Facebook avant de réessayer : retire puis remets l'étiquette « publier »." > /dev/null
+              return 0
+            fi
+            python3 marketing/systeme-pubs/moteur/registre.py publiee "$R" "$id" p/publication.json; echo "CHANGE=1" >> "$GITHUB_ENV"
+            lien=$(python3 -c "import json;print(json.load(open('p/publication.json')).get('lien',''))")
+            [ -z "$num" ] && num=$(gh issue list -R "$PRIVE" --state open --label pub-proposee --search "$id in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$num" ]; then gh issue comment "$num" -R "$PRIVE" --body "$3 ${lien:-lien en cours de traitement par Meta}" > /dev/null; gh issue close "$num" -R "$PRIVE" > /dev/null; fi
+          }
+          # 1. Étiquettes ajoutées par le propriétaire sur les tickets du dépôt privé.
+          for num in $(gh issue list -R "$PRIVE" --state open --label pub-proposee --json number,labels --jq '.[] | select(any(.labels[]; .name == "publier" or .name == "refuser")) | .number'); do
+            titre=$(gh issue view "$num" -R "$PRIVE" --json title --jq .title)
+            id=$(printf '%s' "$titre" | grep -oE 'pub-[0-9]{6}[a-h]' | head -1 || true)
+            [ -n "$id" ] || continue
+            ev=$(gh api "repos/$PRIVE/issues/$num/events?per_page=100" --jq "[.[] | select(.event == \"labeled\" and (.label.name == \"publier\" or .label.name == \"refuser\") and .actor.login == \"$PROPRIO\")] | last | select(. != null) | \"\\(.label.name) \\(.created_at)\" // empty")
+            dec=${ev%% *}; quand=${ev#* }
+            [ -n "$ev" ] || { echo "Ticket $num : étiquette non ajoutée par le propriétaire, ignorée."; continue; }
+            st=$(champ "$id" statut)
+            case "$st" in
+              proposee|approuvee_auto) ;;
+              erreur_publication) [[ "$quand" > "$(champ "$id" erreur_le)" ]] || { echo "$id : échec précédent, en attente d'une nouvelle étiquette."; continue; } ;;
+              *) echo "$id déjà traitée ($st)."; continue;;
+            esac
+            if [ "$dec" = publier ]; then
+              echo "$id : publication demandée par le propriétaire."; publier "$id" "$num" "✅ Publiée sur la page Facebook officielle :"
+            else
+              python3 marketing/systeme-pubs/moteur/registre.py refusee "$R" "$id" > /dev/null; echo "CHANGE=1" >> "$GITHUB_ENV"
+              gh issue comment "$num" -R "$PRIVE" --body "Refusée : elle ne sera pas publiée et cette combinaison ne sera plus proposée." > /dev/null
+              gh issue close "$num" -R "$PRIVE" --reason "not planned" > /dev/null; echo "$id : refusée."
+            fi
+          done
+          # 2. Validation automatique, à 11 h et 18 h (Québec), au plus 2 publications par jour.
+          h=$(TZ=America/Toronto date +%H); jour=$(TZ=America/Toronto date +%F)
+          if [ "$AUTO" = oui ] && { [ "$h" = 11 ] || [ "$h" = 18 ]; }; then
+            deja=$(python3 -c "import json,datetime,zoneinfo;z=zoneinfo.ZoneInfo('America/Toronto');print(sum(1 for p in json.load(open('$R')) if p.get('statut')=='publiee' and p.get('publiee_le') and datetime.datetime.fromisoformat(p['publiee_le'].replace('Z','+00:00')).astimezone(z).date().isoformat()=='$jour'))")
+            id=$(python3 marketing/systeme-pubs/moteur/registre.py prochaine "$R")
+            if [ "$deja" -ge 2 ]; then echo "Déjà 2 publications aujourd'hui."
+            elif [ -z "$id" ]; then echo "Aucune publicité validée automatiquement en attente."
+            else echo "$id : publication automatique (tous les contrôles passaient)."; publier "$id" "" "🤖 Publiée automatiquement (tous les contrôles passaient) :"; fi
+          fi
+      - name: Sauvegarde des données (dépôt privé)
+        if: always() && env.CHANGE == '1'
+        run: |
+          cd donnees && git add -A && git commit -qm "Publicités : décisions et publications" || exit 0
+          for i in 1 2 3; do git push -q origin HEAD:pubs-donnees && break; git pull -q --rebase origin pubs-donnees || exit 1; done

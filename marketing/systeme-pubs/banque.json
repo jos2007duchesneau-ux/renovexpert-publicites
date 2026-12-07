@@ -1,0 +1,445 @@
+{
+ "_note": "Banque du système de publicités. Toute phrase de la voix et de l'écran doit rester fidèle aux affirmations approuvées (affirmations approuvées du produit). Les « problèmes » décrivent la réalité de l'entrepreneur, jamais une promesse. Les fonctions « to_confirm » (tâches, comptabilité, équipe) et BETA ne sont pas utilisées.",
+ "accroches": [
+  {
+   "id": "soir",
+   "angle": "paperasse",
+   "hook": "Encore des soumissions à dix heures le soir ?",
+   "hook_sous_titre": "Encore des soumissions à 10 h le soir ?",
+   "etiquette": "22:07",
+   "etiquette_petit": "Mardi soir",
+   "etiquette_horloge": true,
+   "titre": "Encore des soumissions<br><span class=\"a\">à 10 h le soir ?</span>",
+   "probleme": "Les papiers s'empilent, les factures traînent, et le client attend.",
+   "probleme_titre": "La paperasse<br>s'empile.",
+   "cartes": [
+    [
+     "Prix céramique ???",
+     "rappeler le fournisseur",
+     ""
+    ],
+    [
+     "FACTURE EN RETARD",
+     "F-0139 · 4 200 $",
+     "c2"
+    ],
+    [
+     "Soumission à finir…",
+     "le client attend",
+     "c6"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tout est à la même place.",
+   "virage_titre": "Tout au même endroit.",
+   "clips": {
+    "s1": "39854",
+    "s2": [
+     "39855",
+     "39852"
+    ]
+   },
+   "benefices": [
+    "soumission_taxes",
+    "chantier_clic",
+    "qui_doit",
+    "pdf_rbq",
+    "chantier_devient",
+    "factures_claires"
+   ]
+  },
+  {
+   "id": "papier",
+   "angle": "professionnaliser",
+   "hook": "Ta soumission, encore sur un bout de papier ?",
+   "etiquette": "SOUMISSION",
+   "etiquette_petit": "écrite à la main",
+   "titre": "Ta soumission,<br><span class=\"a\">encore sur papier ?</span>",
+   "probleme": "Le client compare les soumissions, et la première impression compte.",
+   "probleme_titre": "Le client<br>compare.",
+   "cartes": [
+    [
+     "Soumission ✍️",
+     "à la main · total ?",
+     "manuscrit"
+    ],
+    [
+     "Mesures ✍️",
+     "sur un bout de papier",
+     "c3 manuscrit"
+    ],
+    [
+     "Soumission PDF ✔",
+     "RBQ · TPS · TVQ · total clair",
+     "c6 bleu"
+    ]
+   ],
+   "virage": "Avec RenovExpert, ton entreprise a l'air pro.",
+   "virage_titre": "Ton entreprise fait pro.",
+   "clips": {
+    "s1": "39855",
+    "s2": [
+     "1442",
+     "39852"
+    ]
+   },
+   "benefices": [
+    "pdf_rbq",
+    "site",
+    "factures_claires",
+    "soumission_taxes",
+    "facture_sans_recopier"
+   ]
+  },
+  {
+   "id": "eparpille",
+   "angle": "chantiers",
+   "hook": "Ton chantier est éparpillé dans tes textos ?",
+   "etiquette": "TON CHANTIER",
+   "etiquette_petit": "textos · papiers · courriels",
+   "titre": "Ton chantier,<br><span class=\"a\">éparpillé ?</span>",
+   "probleme": "L'adresse dans un texto, les notes sur un papier, le prix dans un courriel.",
+   "probleme_titre": "L'info est<br>partout.",
+   "cartes": [
+    [
+     "💬 Texto : « c'est quoi l'adresse ? »",
+     "Client · salle de bain",
+     ""
+    ],
+    [
+     "Mesures ✍️",
+     "sur un bout de papier",
+     "c3 manuscrit"
+    ],
+    [
+     "✉️ Prix dans un courriel",
+     "lequel, déjà ?",
+     "c5"
+    ]
+   ],
+   "virage": "Avec RenovExpert, ton chantier est au même endroit.",
+   "virage_titre": "Tout au même endroit.",
+   "clips": {
+    "s1": "1442",
+    "s2": [
+     "39855",
+     "39854"
+    ]
+   },
+   "benefices": [
+    "chantier_devient",
+    "journal",
+    "agenda",
+    "chantier_clic",
+    "telephone"
+   ]
+  },
+  {
+   "id": "recopier",
+   "angle": "temps",
+   "hook": "Tu recopies encore ta soumission dans ta facture ?",
+   "etiquette": "COPIER-COLLER",
+   "etiquette_petit": "soumission → facture",
+   "titre": "Tu recopies<br><span class=\"a\">encore tout ?</span>",
+   "probleme": "Une erreur de chiffre en recopiant, et c'est toi qui paies la différence.",
+   "probleme_titre": "Recopier,<br>c'est risqué.",
+   "cartes": [
+    [
+     "Soumission SOU-0142",
+     "total 6 512,18 $",
+     "c6"
+    ],
+    [
+     "Facture… 6 215,18 $ ?",
+     "erreur de recopie",
+     "c2"
+    ],
+    [
+     "Taxes à recalculer",
+     "TPS · TVQ",
+     "c1"
+    ]
+   ],
+   "virage": "Avec RenovExpert, t'as rien à recopier.",
+   "virage_titre": "Rien à recopier.",
+   "clips": {
+    "s1": "39852",
+    "s2": [
+     "39855",
+     "39854"
+    ]
+   },
+   "benefices": [
+    "facture_sans_recopier",
+    "chantier_devient",
+    "soumission_taxes",
+    "factures_claires",
+    "qui_doit"
+   ]
+  },
+  {
+   "id": "qui_doit",
+   "angle": "paiements",
+   "hook": "Sais-tu vraiment qui te doit de l'argent ?",
+   "etiquette": "À RECEVOIR",
+   "etiquette_petit": "quelque part dans tes papiers",
+   "titre": "Qui te doit<br><span class=\"a\">de l'argent ?</span>",
+   "probleme": "Un acompte ici, un chèque là, et le solde se perd.",
+   "probleme_titre": "Les paiements<br>se perdent.",
+   "cartes": [
+    [
+     "Acompte reçu ?",
+     "Interac · cuisine",
+     "c1"
+    ],
+    [
+     "Chèque à déposer",
+     "depuis la semaine passée",
+     "c4"
+    ],
+    [
+     "Solde ???",
+     "chantier Roy",
+     "c2"
+    ]
+   ],
+   "virage": "Avec RenovExpert, chaque paiement est suivi.",
+   "virage_titre": "Chaque paiement, suivi.",
+   "clips": {
+    "s1": "39854",
+    "s2": [
+     "39855",
+     "39852"
+    ]
+   },
+   "benefices": [
+    "qui_doit",
+    "facture_sans_recopier",
+    "factures_claires",
+    "soumission_taxes"
+   ]
+  },
+  {
+   "id": "demandes",
+   "angle": "demandes",
+   "hook": "Des demandes de clients perdues dans tes messages ?",
+   "etiquette": "📞 APPELS MANQUÉS",
+   "etiquette_petit": "pendant que tu travailles",
+   "titre": "Des clients<br><span class=\"a\">perdus ?</span>",
+   "probleme": "Un appel manqué, un courriel oublié, et le contrat part chez un autre.",
+   "probleme_titre": "Le client<br>n'attend pas.",
+   "cartes": [
+    [
+     "📞 Appel manqué (3)",
+     "Client · cuisine",
+     "c5"
+    ],
+    [
+     "✉️ Demande de soumission",
+     "il y a 4 jours",
+     ""
+    ],
+    [
+     "Rappeler Mme Roy !!",
+     "oublié",
+     "c3"
+    ]
+   ],
+   "virage": "Avec RenovExpert, tes demandes arrivent au même endroit.",
+   "virage_titre": "Chaque demande, au même endroit.",
+   "clips": {
+    "s1": "1442",
+    "s2": [
+     "39852",
+     "39854"
+    ]
+   },
+   "benefices": [
+    "site",
+    "agenda",
+    "soumission_taxes",
+    "pdf_rbq"
+   ]
+  },
+  {
+   "id": "bureau",
+   "angle": "temps",
+   "hook": "Tu passes plus de temps au bureau que sur tes chantiers ?",
+   "etiquette": "SOIRS ET FINS DE SEMAINE",
+   "etiquette_petit": "au bureau",
+   "titre": "Plus de bureau<br><span class=\"a\">que de chantier ?</span>",
+   "probleme": "Les soumissions, les suivis, la paperasse : ça mange tes soirées.",
+   "probleme_titre": "Le bureau<br>déborde.",
+   "cartes": [
+    [
+     "Soumission à finir…",
+     "le client attend",
+     "c6"
+    ],
+    [
+     "Relancer le client",
+     "soumission envoyée",
+     "c1"
+    ],
+    [
+     "Facture à faire",
+     "chantier fini",
+     "c2"
+    ]
+   ],
+   "virage": "Avec RenovExpert, moins de paperasse, plus de temps sur tes chantiers.",
+   "virage_titre": "Plus de temps sur tes chantiers.",
+   "clips": {
+    "s1": "39852",
+    "s2": [
+     "39855",
+     "39854"
+    ]
+   },
+   "benefices": [
+    "soumission_taxes",
+    "chantier_devient",
+    "facture_sans_recopier",
+    "telephone",
+    "qui_doit"
+   ]
+  }
+ ],
+ "benefices": {
+  "soumission_taxes": {
+   "fonction": "soumissions",
+   "voix": "Ta soumission est prête, taxes calculées.",
+   "titre": "Soumission prête.<br><span class=b>Taxes calculées.</span>",
+   "image": "m1-soumission.png",
+   "defile": 0.62
+  },
+  "chantier_clic": {
+   "fonction": "chantiers",
+   "voix": "Le client accepte ? Ton chantier se crée en un clic.",
+   "titre": "Acceptée ?<br><span class=b>Chantier créé en un clic.</span>",
+   "image": "m1b-soumission-haut.png"
+  },
+  "qui_doit": {
+   "fonction": "suivi_paiements",
+   "voix": "Et tu sais toujours qui te doit de l'argent.",
+   "titre": "Tu sais qui<br><span class=b>te doit de l'argent.</span>",
+   "image": "m3-facture.png",
+   "court": true
+  },
+  "pdf_rbq": {
+   "fonction": "pdf",
+   "voix": "Des soumissions en PDF, avec ton RBQ.",
+   "titre": "Soumissions en PDF.<br><span class=b>Ton numéro RBQ inclus.</span>",
+   "image": "e-pdf.png",
+   "panoramique": true
+  },
+  "site": {
+   "fonction": "site_web",
+   "voix": "Ton site Web envoie les demandes direct dans ton logiciel.",
+   "titre": "Ton site Web,<br><span class=b>relié à tes demandes.</span>",
+   "image": "e-site.png"
+  },
+  "factures_claires": {
+   "fonction": "facturation",
+   "voix": "Et des factures claires.",
+   "titre": "Factures claires.<br><span class=b>TPS et TVQ calculées.</span>",
+   "image": "e-facture-taxes.png",
+   "court": true
+  },
+  "chantier_devient": {
+   "fonction": "chantiers",
+   "voix": "Ta soumission acceptée devient ton chantier.",
+   "titre": "Soumission acceptée ?<br><span class=b>C'est ton chantier.</span>",
+   "image": "e-chantier.png"
+  },
+  "journal": {
+   "fonction": "chantiers",
+   "voix": "Tes notes et tes photos, direct dans le chantier.",
+   "titre": "Notes et photos,<br><span class=b>dans le chantier.</span>",
+   "image": "e-journal.png"
+  },
+  "agenda": {
+   "fonction": "rendez_vous_visites",
+   "voix": "Et tes visites dans ton agenda.",
+   "titre": "Tes visites,<br><span class=b>dans ton agenda.</span>",
+   "image": "e-agenda.png",
+   "court": true
+  },
+  "facture_sans_recopier": {
+   "fonction": "facturation",
+   "voix": "La facture reprend ta soumission, sans rien recopier.",
+   "titre": "La facture<br><span class=b>reprend la soumission.</span>",
+   "image": "m3-facture.png"
+  },
+  "telephone": {
+   "fonction": "mobile",
+   "voix": "Et tout ça marche sur ton téléphone.",
+   "titre": "Sur ton téléphone,<br><span class=b>dans le navigateur.</span>",
+   "image": "e-chantier.png",
+   "court": true
+  }
+ },
+ "cta": {
+  "voix": "Essaie-le gratuitement pendant quatorze jours, sans carte de crédit.",
+  "sous_titre": "Essaie-le gratuitement 14 jours, sans carte de crédit."
+ },
+ "clips": {
+  "_licence": "Mixkit Stock Video Free License : usage commercial permis, sans mention obligatoire. Vérifiée sur la page de chaque clip le 27 novembre 2026. Les clips « Mixkit Restricted License » sont exclus. Ajouter un clip ici seulement après avoir lu la licence sur sa page.",
+  "39854": {
+   "titre": "Exhausted man working in an office overtime",
+   "vertical": true,
+   "page": "https://mixkit.co/free-stock-video/exhausted-man-working-in-an-office-overtime-39854/",
+   "debut": 2
+  },
+  "39855": {
+   "titre": "Hand of a man writing on a sheet",
+   "vertical": true,
+   "page": "https://mixkit.co/free-stock-video/hand-of-a-man-writing-on-a-sheet-on-a-39855/",
+   "debut": 1
+  },
+  "39852": {
+   "titre": "Frustrated and tired young man working on computer",
+   "vertical": true,
+   "page": "https://mixkit.co/free-stock-video/frustrated-and-tired-young-man-working-on-computer-39852/",
+   "debut": 1
+  },
+  "39692": {
+   "titre": "Screwing a board in a carpentry",
+   "vertical": true,
+   "page": "https://mixkit.co/free-stock-video/screwing-a-board-in-a-carpentry-39692/",
+   "debut": 1
+  },
+  "1459": {
+   "titre": "Construction workers at a house under construction",
+   "vertical": false,
+   "page": "https://mixkit.co/free-stock-video/construction-workers-at-a-house-under-construction-1459/",
+   "debut": 0
+  },
+  "1442": {
+   "titre": "Entrepreneur au téléphone sur un chantier (contenu décrit, titre Mixkit à recopier)",
+   "vertical": false,
+   "page": "Mixkit, clip n° 1442 (licence Free vérifiée le 27 novembre 2026 pour la publicité 2)",
+   "debut": 1
+  },
+  "39699": {
+   "titre": "Scie électrique en action (contenu décrit, titre Mixkit à recopier)",
+   "vertical": false,
+   "page": "Mixkit, clip n° 39699 (licence Free vérifiée le 27 novembre 2026 pour la publicité 2)",
+   "debut": 3
+  },
+  "1457": {
+   "titre": "Chantier de construction, travailleurs (contenu décrit, titre Mixkit à recopier)",
+   "vertical": false,
+   "page": "Mixkit, clip n° 1457 (licence Free vérifiée le 27 novembre 2026 pour la publicité 2)",
+   "debut": 0
+  }
+ },
+ "clips_virage": [
+  "39692",
+  "39699"
+ ],
+ "clips_logiciel": [
+  "1457",
+  "1459"
+ ],
+ "_voix": "La voix « Daniel » prononce mal « pis » (« pite ») : la voix dit « et ». Elle prononce parfois « Rénov » comme « Rénauf » : le contrôle Whisper refait alors des prises."
+}

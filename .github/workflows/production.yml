@@ -1,0 +1,148 @@
+# Production quotidienne des publicités RenovExpert (dépôt public : minutes GitHub Actions gratuites).
+# Ce dépôt ne contient QUE le code. Tout ce qui est privé (registre, résultats, vidéos, tickets, rapports,
+# configuration) reste dans le dépôt privé, lu et écrit avec le secret AGENTIA_TOKEN.
+# Journaux publics : aucune statistique, aucun résultat, aucune donnée client n'y est écrit.
+name: Production des publicités
+on:
+  schedule:
+    - cron: "41 9 * * *"   # vers 4 h 41, heure du Québec (hiver)
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: "Nombre de publicités (1 ou 2)"
+        default: "2"
+permissions:
+  contents: read
+concurrency:
+  group: production
+  cancel-in-progress: false
+env:
+  PRIVE: jos2007duchesneau-ux/agentia
+  GH_TOKEN: ${{ secrets.AGENTIA_TOKEN }}
+  PUBS_PUBLIC: "1"
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      actif: ${{ steps.c.outputs.actif }}
+      auto: ${{ steps.c.outputs.auto }}
+    steps:
+      - id: c
+        name: Dépôt public, interrupteurs privés
+        run: |
+          [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false ] || { echo "Ce dépôt n'est pas public : arrêt (minutes gratuites seulement en public)."; echo "actif=non" >> "$GITHUB_OUTPUT"; exit 0; }
+          a=$(gh api "repos/$PRIVE/actions/variables/PUBS_ACTIF" --jq .value 2>/dev/null || echo "?")
+          v=$(gh api "repos/$PRIVE/actions/variables/PUBS_VALIDATION_AUTO" --jq .value 2>/dev/null || echo "non")
+          echo "Interrupteur : $a · validation automatique : $v"
+          echo "actif=$a" >> "$GITHUB_OUTPUT"; echo "auto=$v" >> "$GITHUB_OUTPUT"
+
+  produire:
+    needs: controle
+    if: needs.controle.outputs.actif == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      META_TOKEN: ${{ secrets.META_TOKEN }}
+      RAPPORT_TOKEN: ${{ secrets.RAPPORT_TOKEN }}
+      VALIDATION_AUTO: ${{ needs.controle.outputs.auto }}
+      HF_HUB_DISABLE_XET: "1"
+      NB_PRISES: "2"
+      CLIPS: ${{ github.workspace }}/clips
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configuration et données privées
+        run: |
+          url=$(gh api "repos/$PRIVE/contents/marketing/systeme-pubs/prive/config.json" -H "Accept: application/vnd.github.raw" | jq -r .rapport_url)
+          echo "::add-mask::$url"; echo "RAPPORT_URL=$url" >> "$GITHUB_ENV"
+          git clone -q --depth 50 --branch pubs-donnees "https://x-access-token:${GH_TOKEN}@github.com/${PRIVE}.git" donnees
+          git -C donnees config user.name "github-actions[bot]"; git -C donnees config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "JOUR=$(TZ=America/Toronto date +%F)" >> "$GITHUB_ENV"
+      - name: Santé du jeton Meta (aucune publication)
+        run: |
+          META_SANTE=sante-meta.json node marketing/systeme-pubs/moteur/meta.mjs verifier > /dev/null 2>&1 || true
+          msg=$(python3 -c "import json;s=json.load(open('sante-meta.json'));print(s.get('erreur') or s.get('alerte') or '')" 2>/dev/null || echo "état du jeton illisible")
+          if [ -n "$msg" ]; then
+            echo "Jeton Meta : problème (détail dans le ticket privé)."
+            gh issue list -R "$PRIVE" --state open --label alerte-pubs --search "in:title jeton Meta" --json number --jq '.[0].number' | grep -q . || \
+              printf '%s\n\nLa publication est bloquée tant que le jeton n'"'"'est pas valide (la production continue).\n' "$msg" | gh issue create -R "$PRIVE" --label alerte-pubs --title "Publicités : jeton Meta à renouveler" --body-file - > /dev/null
+          else echo "Jeton Meta : OK"; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Caches (voix, modèles, clips)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/venv-voix
+            clips
+            marketing/systeme-pubs/cache-voix
+          key: pubs-v2-${{ hashFiles('marketing/voix/officielle/voix.json', 'marketing/systeme-pubs/banque.json') }}
+          restore-keys: pubs-v2-
+      - name: Outils (voix Parler-TTS, Whisper, ffmpeg, navigateur, police Inter)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+          if [ ! -x ~/venv-voix/bin/python ]; then
+            python -m venv ~/venv-voix
+            ~/venv-voix/bin/pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+            ~/venv-voix/bin/pip install -q "git+https://github.com/huggingface/parler-tts.git"
+            ~/venv-voix/bin/pip install -q "transformers==4.46.1" "protobuf>=5.28" sentencepiece faster-whisper soundfile numpy
+          fi
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          echo "NODE_PATH=/tmp/pw/node_modules" >> "$GITHUB_ENV"
+      - name: Clips Mixkit (licence gratuite commerciale)
+        run: |
+          mkdir -p clips
+          for id in $(python -c "import json;print(' '.join(k for k in json.load(open('marketing/systeme-pubs/banque.json'))['clips'] if not k.startswith('_')))"); do
+            [ -s "clips/$id.mp4" ] || curl -sSf -o "clips/$id.mp4" "https://assets.mixkit.co/videos/$id/$id-720.mp4"
+          done
+      - name: 1. Résultats (lus et enregistrés en privé, jamais affichés ici)
+        run: |
+          [ -n "$META_TOKEN" ] && node marketing/systeme-pubs/moteur/meta.mjs mesures donnees/registre.json > /dev/null 2>&1 || true
+          node marketing/systeme-pubs/moteur/suivi.mjs site donnees/registre.json
+          node marketing/systeme-pubs/moteur/suivi.mjs rapport donnees/registre.json > donnees/RESULTATS.md
+      - name: 2. Composition
+        env:
+          NOMBRE: ${{ inputs.nombre || '2' }}
+        run: python marketing/systeme-pubs/moteur/composer.py "$JOUR" sortie "$NOMBRE" donnees/registre.json
+      - name: 3. Production et contrôles automatiques
+        timeout-minutes: 90
+        run: |
+          for d in sortie/*/; do PYTHON_VOIX=~/venv-voix/bin/python ~/venv-voix/bin/python marketing/systeme-pubs/moteur/produire.py "$d"; done
+      - name: 4. Vidéos et tickets (dépôt privé)
+        run: |
+          TAG="pubs-$JOUR"
+          gh release view "$TAG" -R "$PRIVE" >/dev/null 2>&1 || gh release create "$TAG" -R "$PRIVE" --prerelease --title "Publicités du $JOUR" --notes "Publicités produites automatiquement." >/dev/null
+          for d in sortie/*/; do
+            id=$(basename "$d")
+            [ -s "$d/pub.mp4" ] && [ -s "$d/qc.json" ] || { echo "$id : production incomplète, ignorée."; continue; }
+            cp "$d/pub.mp4" "$id.mp4"; cp "$d/vignette.jpg" "$id.jpg"; cp "$d/description.txt" "$id.txt"; cp "$d/qc.json" "$id-qc.json"
+            gh release upload "$TAG" -R "$PRIVE" "$id.mp4" "$id.jpg" "$id.txt" "$id-qc.json" --clobber
+            statut=$(python marketing/systeme-pubs/moteur/registre.py ajouter donnees/registre.json "$d" "$TAG")
+            python marketing/systeme-pubs/moteur/ticket.py "$d" "$TAG" "https://github.com/$PRIVE" "$statut" > corps.md
+            gh issue create -R "$PRIVE" --title "Publicité $id à valider" --label pub-proposee --body-file corps.md > /dev/null
+            echo "$id : $statut"
+          done
+      - name: 5. Rapport aux 48 heures (dépôt privé)
+        if: always()
+        run: |
+          [ $(( $(date +%s) / 86400 % 2 )) -eq 0 ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || exit 0
+          [ -f donnees/registre.json ] || exit 0
+          python3 marketing/systeme-pubs/moteur/rapport48.py donnees/registre.json aucun-budget.json donnees/RESULTATS.md "https://github.com/$PRIVE" > rapport.md
+          for n in $(gh issue list -R "$PRIVE" --state open --label rapport-pubs --json number --jq '.[].number'); do gh issue close "$n" -R "$PRIVE" --comment "Remplacé par le rapport du $JOUR." > /dev/null; done
+          gh issue create -R "$PRIVE" --label rapport-pubs --title "Rapport des publicités — $JOUR" --body-file rapport.md > /dev/null
+          echo "Rapport envoyé (dépôt privé)."
+      - name: Ménage (vidéos de plus de 30 jours)
+        if: always()
+        run: |
+          limite=$(date -u -d '30 days ago' +%F)
+          gh release list -R "$PRIVE" --limit 100 --json tagName --jq '.[].tagName' | grep -E '^pubs-[0-9]{4}-[0-9]{2}-[0-9]{2}$' | while read -r t; do
+            [ "${t#pubs-}" \< "$limite" ] && gh release delete "$t" -R "$PRIVE" --yes --cleanup-tag || true
+          done
+      - name: Sauvegarde des données (dépôt privé)
+        if: always()
+        run: |
+          [ -d donnees/.git ] || exit 0
+          cd donnees && git add -A && git commit -qm "Publicités : registre et résultats du $JOUR" || exit 0
+          for i in 1 2 3; do git push -q origin HEAD:pubs-donnees && break; git pull -q --rebase origin pubs-donnees || exit 1; done

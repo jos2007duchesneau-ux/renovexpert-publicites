@@ -150,6 +150,14 @@ jobs:
               GH_TOKEN="$JETON_FLUX" gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f 'inputs[nombre]=auto' > /dev/null && echo "Production du jour relancée." || echo "Relance de la production impossible."
             fi
           fi
+      - name: Alerte en cas d'échec (dépôt privé)
+        if: failure()
+        run: |
+          t="Publicités : échec de « ${{ github.workflow }} »"
+          n=$(gh issue list -R "$PRIVE" --state open --label alerte-pubs --search "in:title $t" --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          b="Exécution en échec : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (le système réessaie seul quand c'est possible)."
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$PRIVE" --body "$b" > /dev/null; else gh issue create -R "$PRIVE" --label alerte-pubs --title "$t" --body "$b" > /dev/null; fi
+          echo "Alerte envoyée (dépôt privé)."
       - name: Sauvegarde des données (dépôt privé)
         if: always() && env.CHANGE == '1'
         run: |

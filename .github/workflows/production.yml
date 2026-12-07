@@ -156,6 +156,14 @@ jobs:
           gh release list -R "$PRIVE" --limit 100 --json tagName --jq '.[].tagName' | grep -E '^pubs-[0-9]{4}-[0-9]{2}-[0-9]{2}$' | while read -r t; do
             [ "${t#pubs-}" \< "$limite" ] && gh release delete "$t" -R "$PRIVE" --yes --cleanup-tag || true
           done
+      - name: Alerte en cas d'échec (dépôt privé)
+        if: failure()
+        run: |
+          t="Publicités : échec de « ${{ github.workflow }} »"
+          n=$(gh issue list -R "$PRIVE" --state open --label alerte-pubs --search "in:title $t" --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          b="Exécution en échec : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (le système réessaie seul quand c'est possible)."
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$PRIVE" --body "$b" > /dev/null; else gh issue create -R "$PRIVE" --label alerte-pubs --title "$t" --body "$b" > /dev/null; fi
+          echo "Alerte envoyée (dépôt privé)."
       - name: Sauvegarde des données (dépôt privé)
         if: always()
         run: |

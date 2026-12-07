@@ -45,8 +45,9 @@ jobs:
         id: c
         run: |
           [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false ] || { echo "Dépôt non public : arrêt."; echo "actif=non" >> "$GITHUB_OUTPUT"; exit 0; }
-          echo "actif=$(gh api "repos/$PRIVE/actions/variables/PUBS_ACTIF" --jq .value 2>/dev/null || echo '?')" >> "$GITHUB_OUTPUT"
-          echo "auto=$(gh api "repos/$PRIVE/actions/variables/PUBS_VALIDATION_AUTO" --jq .value 2>/dev/null || echo non)" >> "$GITHUB_OUTPUT"
+          a=$(gh api "repos/$PRIVE/actions/variables/PUBS_ACTIF" --jq .value 2>/dev/null || true); [ "$a" = oui ] || a=non
+          v=$(gh api "repos/$PRIVE/actions/variables/PUBS_VALIDATION_AUTO" --jq .value 2>/dev/null || true); [ "$v" = oui ] || v=non
+          echo "actif=$a" >> "$GITHUB_OUTPUT"; echo "auto=$v" >> "$GITHUB_OUTPUT"
       - name: Décisions et validation automatique
         if: steps.c.outputs.actif == 'oui'
         env:

@@ -9,6 +9,9 @@
 # Lancement manuel « verifier » : vérifie le jeton et la page, SANS rien publier.
 # Journaux publics : aucune statistique ni donnée privée.
 name: Publication des publicités
+# Source visible dans le titre de chaque exécution : « planifié » (GitHub), « declencheur » (déclencheur horaire
+# externe, Google Apps Script), « relance-auto » (relancé par le système) ou « manuel ».
+run-name: "Publication · ${{ github.event_name == 'schedule' && 'planifié' || inputs.source || 'manuel' }} · ${{ github.event_name == 'schedule' && 'traiter' || inputs.action }}"
 on:
   schedule:
     - cron: "17 * * * *"
@@ -18,6 +21,9 @@ on:
       action:
         description: "verifier (aucune publication), traiter (décisions et validation automatique), mesurer (vues et conversions, enregistrées en privé, et lien en commentaire manquant)"
         default: verifier
+      source:
+        description: "Origine du lancement (declencheur, relance-auto, manuel)"
+        default: manuel
 permissions:
   contents: read
 concurrency:
@@ -147,9 +153,34 @@ jobs:
             runs=$(GH_TOKEN="$JETON_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/runs?created=>=$(date -u +%F)&per_page=20" || echo '{"workflow_runs":[]}')
             n=$(printf '%s' "$runs" | jq '.workflow_runs | length'); encours=$(printf '%s' "$runs" | jq '[.workflow_runs[] | select(.status != "completed")] | length')
             if [ "$encours" -eq 0 ] && [ "$n" -lt 4 ]; then
-              GH_TOKEN="$JETON_FLUX" gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f 'inputs[nombre]=auto' > /dev/null && echo "Production du jour relancée." || echo "Relance de la production impossible."
+              GH_TOKEN="$JETON_FLUX" gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/production.yml/dispatches" -f ref="$GITHUB_REF_NAME" -f 'inputs[nombre]=auto' -f 'inputs[source]=relance-auto' > /dev/null && echo "Production du jour relancée." || echo "Relance de la production impossible."
             fi
           fi
+      - name: Surveillance des déclenchements et validation de l'autonomie (72 h)
+        if: always() && steps.c.outputs.actif == 'oui'
+        env:
+          GH_FLUX: ${{ github.token }}
+        run: |
+          [ -f donnees/registre.json ] || exit 0
+          for w in publication production; do
+            GH_TOKEN="$GH_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$w.yml/runs?per_page=100&created=>=$(date -u -d '4 days ago' +%F)" --paginate --jq '.workflow_runs[] | {id, event, status, conclusion, created_at, display_title}' | jq -s . > "runs-$w.json" || echo "[]" > "runs-$w.json"
+          done
+          GH_TOKEN="$GH_FLUX" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publication.yml/runs?per_page=100" --paginate --jq '.workflow_runs[] | select(.display_title | test("declencheur")) | .created_at' | sort | head -1 > debut.txt || true
+          python3 marketing/systeme-pubs/moteur/autonomie.py runs-publication.json runs-production.json donnees/registre.json "$(cat debut.txt)" > autonomie.md || { echo "Analyse de l'autonomie illisible."; exit 0; }
+          etat=$(head -1 autonomie.md)
+          echo "Surveillance : $(echo "$etat" | sed 's/<!-- \(.*\) -->/\1/')"
+          case "$etat" in
+            *"declencheur-muet"*)
+              t="Publicités : déclencheur horaire muet"
+              gh issue list -R "$PRIVE" --state open --label alerte-pubs --search "in:title $t" --json number --jq '.[0].number // empty' | grep -q . || \
+                gh issue create -R "$PRIVE" --label alerte-pubs --title "$t" --body-file autonomie.md > /dev/null ;;
+          esac
+          case "$etat" in
+            *"validation-prete"*)
+              t="Validation de l'autonomie sur 72 heures"
+              gh issue list -R "$PRIVE" --state all --search "in:title \"$t\"" --json number --jq '.[0].number // empty' | grep -q . || \
+                { gh issue create -R "$PRIVE" --label rapport-pubs --title "$t" --body-file autonomie.md > /dev/null && echo "Rapport de validation envoyé (dépôt privé)."; } ;;
+          esac
       - name: Alerte en cas d'échec (dépôt privé)
         if: failure()
         run: |

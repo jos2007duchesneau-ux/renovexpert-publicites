@@ -3,6 +3,7 @@
 # configuration) reste dans le dépôt privé, lu et écrit avec le secret AGENTIA_TOKEN.
 # Journaux publics : aucune statistique, aucun résultat, aucune donnée client n'y est écrit.
 name: Production des publicités
+run-name: "Production · ${{ github.event_name == 'schedule' && 'planifié' || inputs.source || 'manuel' }}"
 on:
   schedule:
     # GitHub peut retarder ou sauter une exécution planifiée : plusieurs essais par jour, une seule production
@@ -16,6 +17,9 @@ on:
       nombre:
         description: "Nombre de publicités (1 ou 2 ; « auto » = 2, seulement si rien n'a été produit aujourd'hui)"
         default: "2"
+      source:
+        description: "Origine du lancement (relance-auto, manuel)"
+        default: manuel
 permissions:
   contents: read
 concurrency:

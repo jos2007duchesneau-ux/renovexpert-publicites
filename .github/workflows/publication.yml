@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "verifier (aucune publication) ou traiter (décisions et validation automatique)"
+        description: "verifier (aucune publication), traiter (décisions et validation automatique) ou mesurer (vues et conversions, enregistrées en privé)"
         default: verifier
 permissions:
   contents: read
@@ -34,6 +34,27 @@ jobs:
       - name: Vérifier le jeton Meta et la page (aucune publication)
         shell: bash
         run: node marketing/systeme-pubs/moteur/meta.mjs verifier
+
+  mesurer:
+    # Vues Facebook et conversions du site par publicité : lues et enregistrées dans le dépôt privé, jamais affichées ici.
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'mesurer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RAPPORT_TOKEN: ${{ secrets.RAPPORT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mesures (détail privé)
+        run: |
+          url=$(gh api "repos/$PRIVE/contents/marketing/systeme-pubs/prive/config.json" -H "Accept: application/vnd.github.raw" | jq -r .rapport_url)
+          echo "::add-mask::$url"; export RAPPORT_URL="$url"
+          git clone -q --depth 50 --branch pubs-donnees "https://x-access-token:${GH_TOKEN}@github.com/${PRIVE}.git" donnees
+          node marketing/systeme-pubs/moteur/meta.mjs mesures donnees/registre.json > /dev/null 2>&1 && echo "Vues Facebook lues." || echo "Vues Facebook non lues."
+          node marketing/systeme-pubs/moteur/suivi.mjs site donnees/registre.json
+          node marketing/systeme-pubs/moteur/suivi.mjs rapport donnees/registre.json > donnees/RESULTATS.md
+          cd donnees && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Publicités : mesures" || exit 0
+          for i in 1 2 3; do git push -q origin HEAD:pubs-donnees && break; git pull -q --rebase origin pubs-donnees || exit 1; done
 
   traiter:
     if: github.event_name == 'schedule' || inputs.action == 'traiter'
@@ -73,7 +94,7 @@ jobs:
             python3 marketing/systeme-pubs/moteur/registre.py publiee "$R" "$id" p/publication.json; echo "CHANGE=1" >> "$GITHUB_ENV"
             lien=$(python3 -c "import json;print(json.load(open('p/publication.json')).get('lien',''))")
             [ -z "$num" ] && num=$(gh issue list -R "$PRIVE" --state open --label pub-proposee --search "$id in:title" --json number --jq '.[0].number // empty')
-            if [ -n "$num" ]; then gh issue comment "$num" -R "$PRIVE" --body "$3 ${lien:-lien en cours de traitement par Meta}" > /dev/null; gh issue close "$num" -R "$PRIVE" > /dev/null; fi
+            if [ -n "$num" ]; then gh issue comment "$num" -R "$PRIVE" --body "$3 ${lien:-lien en cours de traitement par Meta}" > /dev/null; gh issue close "$num" -R "$PRIVE" > /dev/null 2>&1; fi
           }
           # 1. Étiquettes ajoutées par le propriétaire sur les tickets du dépôt privé.
           for num in $(gh issue list -R "$PRIVE" --state open --label pub-proposee --json number,labels --jq '.[] | select(any(.labels[]; .name == "publier" or .name == "refuser")) | .number'); do
@@ -94,7 +115,7 @@ jobs:
             else
               python3 marketing/systeme-pubs/moteur/registre.py refusee "$R" "$id" > /dev/null; echo "CHANGE=1" >> "$GITHUB_ENV"
               gh issue comment "$num" -R "$PRIVE" --body "Refusée : elle ne sera pas publiée et cette combinaison ne sera plus proposée." > /dev/null
-              gh issue close "$num" -R "$PRIVE" --reason "not planned" > /dev/null; echo "$id : refusée."
+              gh issue close "$num" -R "$PRIVE" --reason "not planned" > /dev/null 2>&1; echo "$id : refusée."
             fi
           done
           # 2. Validation automatique, à 11 h et 18 h (Québec), au plus 2 publications par jour.

@@ -136,7 +136,7 @@ jobs:
           [ $(( $(date +%s) / 86400 % 2 )) -eq 0 ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || exit 0
           [ -f donnees/registre.json ] || exit 0
           python3 marketing/systeme-pubs/moteur/rapport48.py donnees/registre.json aucun-budget.json donnees/RESULTATS.md "https://github.com/$PRIVE" > rapport.md
-          for n in $(gh issue list -R "$PRIVE" --state open --label rapport-pubs --json number --jq '.[].number'); do gh issue close "$n" -R "$PRIVE" --comment "Remplacé par le rapport du $JOUR." > /dev/null; done
+          for n in $(gh issue list -R "$PRIVE" --state open --label rapport-pubs --json number --jq '.[].number'); do gh issue close "$n" -R "$PRIVE" --comment "Remplacé par le rapport du $JOUR." > /dev/null 2>&1; done
           gh issue create -R "$PRIVE" --label rapport-pubs --title "Rapport des publicités — $JOUR" --body-file rapport.md > /dev/null
           echo "Rapport envoyé (dépôt privé)."
       - name: Ménage (vidéos de plus de 30 jours)
